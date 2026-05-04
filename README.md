@@ -1,0 +1,129 @@
+# Blogify (Dockerized)
+
+This project runs as a multi-container application with:
+
+- `db` (PostgreSQL)
+- `backend` (Node.js + Express API)
+- `frontend` (React build served by Nginx)
+
+## Docker Features Implemented
+
+1. Persistent database storage using Docker volume `postgres_data`
+2. Inter-container communication on a dedicated bridge network `blogify-net`
+3. Basic security through env-file based secret configuration (`backend/.env.docker`)
+4. Image optimization via slim alpine bases, multi-stage frontend build, and `.dockerignore`
+5. Multi-container orchestration through `docker-compose.yml`
+6. Logging and monitoring via Docker logs, healthchecks, and stats
+
+## Important Files
+
+- `docker-compose.yml`
+- `backend/Dockerfile`
+- `frontend/Dockerfile`
+- `frontend/nginx.conf`
+- `backend/.env.docker` (runtime env for Docker)
+
+## Pre-Run Setup
+
+1. Review `backend/.env.docker` and set secure values:
+	- `POSTGRES_PASSWORD`
+	- `JWT_SECRET`
+2. Keep `backend/.env.docker` private (already ignored by `.gitignore`).
+
+## Commands To Run The Complete Project
+
+From project root:
+
+```powershell
+cd D:\CBA\blogify
+docker compose build
+docker compose up -d
+docker compose ps
+```
+
+Open app:
+
+- Frontend: `http://localhost:5173`
+- Backend health: `http://localhost:5000/health`
+
+## Useful Runtime Commands
+
+View logs:
+
+```powershell
+docker compose logs -f
+docker compose logs -f db
+docker compose logs -f backend
+docker compose logs -f frontend
+```
+
+Container health and status:
+
+```powershell
+docker compose ps
+docker inspect blogify-db --format='{{json .State.Health}}'
+docker inspect blogify-backend --format='{{json .State.Health}}'
+docker inspect blogify-frontend --format='{{json .State.Health}}'
+```
+
+Resource monitoring:
+
+```powershell
+docker stats
+docker stats blogify-db blogify-backend blogify-frontend
+```
+
+Network inspection:
+
+```powershell
+docker network ls
+docker network inspect blogify_blogify-net
+```
+
+Volume inspection (persistent storage):
+
+```powershell
+docker volume ls
+docker volume inspect blogify_postgres_data
+```
+
+## Image Scanning And Verification Commands
+
+Scan local images with Docker Scout:
+
+```powershell
+docker scout quickview blogify-backend:latest
+docker scout quickview blogify-frontend:latest
+docker scout cves blogify-backend:latest
+docker scout cves blogify-frontend:latest
+```
+
+Optional scan with Trivy (if installed):
+
+```powershell
+trivy image blogify-backend:latest
+trivy image blogify-frontend:latest
+trivy image postgres:15-alpine
+```
+
+Verify signed public base images with Cosign (if installed):
+
+```powershell
+cosign verify docker.io/library/postgres:15-alpine
+cosign verify docker.io/library/node:20-alpine
+cosign verify docker.io/library/nginx:alpine
+```
+
+## Stop / Cleanup Commands
+
+Stop services:
+
+```powershell
+docker compose down
+```
+
+Stop and remove DB volume (destructive, deletes data):
+
+```powershell
+docker compose down -v
+```
