@@ -2,6 +2,8 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import pool from "../db/index.js";
+import validate from "../middleware/validate.js";
+import { registerSchema, loginSchema } from "../validation/schemas.js";
 
 const router = express.Router();
 
@@ -13,12 +15,9 @@ function signUser(user) {
   );
 }
 
-router.post("/register", async (req, res) => {
+router.post("/register", validate(registerSchema), async (req, res) => {
+  // req.body is already validated and cleaned (trimmed, lowercased email).
   const { name, email, password } = req.body;
-
-  if (!name || !email || !password) {
-    return res.status(400).json({ message: "Name, email, and password are required" });
-  }
 
   try {
     const existing = await pool.query("SELECT id FROM users WHERE email = $1", [email.toLowerCase()]);
@@ -36,17 +35,18 @@ router.post("/register", async (req, res) => {
     const token = signUser(user);
     return res.status(201).json({ token, user });
   } catch (error) {
+    // Two simultaneous sign-ups can both pass the check above; the UNIQUE
+    // constraint on users.email is the real guard. 23505 = unique_violation.
+    if (error.code === "23505") {
+      return res.status(409).json({ message: "Email already registered" });
+    }
     console.error("Error in /api/auth/register:", error);
     return res.status(500).json({ message: "Failed to register user" });
   }
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", validate(loginSchema), async (req, res) => {
   const { email, password } = req.body;
-
-  if (!email || !password) {
-    return res.status(400).json({ message: "Email and password are required" });
-  }
 
   try {
     const result = await pool.query(

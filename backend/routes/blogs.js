@@ -1,6 +1,8 @@
 import express from "express";
 import pool from "../db/index.js";
 import auth from "../middleware/auth.js";
+import validate from "../middleware/validate.js";
+import { createBlogSchema, listBlogsQuerySchema } from "../validation/schemas.js";
 
 const router = express.Router();
 
@@ -31,7 +33,7 @@ function mapBlog(row) {
   };
 }
 
-router.get("/", async (req, res) => {
+router.get("/", validate(listBlogsQuerySchema, "query"), async (req, res) => {
   try {
     const { id } = req.query;
     const params = [];
@@ -71,16 +73,14 @@ router.get("/", async (req, res) => {
     const blogs = result.rows.map(mapBlog);
     return res.json(id ? blogs[0] || null : blogs);
   } catch (error) {
+    console.error("Error in GET /api/blogs:", error);
     return res.status(500).json({ message: "Failed to fetch blogs" });
   }
 });
 
-router.post("/", auth, async (req, res) => {
-  const { title, content, tags = [], fontSize = 16, isBold = false, isItalic = false, align = "left" } = req.body;
-
-  if (!title || !content) {
-    return res.status(400).json({ message: "Title and content are required" });
-  }
+router.post("/", auth, validate(createBlogSchema), async (req, res) => {
+  // Defaults (tags, fontSize, ...) are filled in by the schema.
+  const { title, content, tags, fontSize, isBold, isItalic, align } = req.body;
 
   try {
     const result = await pool.query(
@@ -137,6 +137,7 @@ router.post("/", auth, async (req, res) => {
 
     return res.status(201).json(mapBlog(blogResult.rows[0]));
   } catch (error) {
+    console.error("Error in POST /api/blogs:", error);
     return res.status(500).json({ message: "Failed to create blog" });
   }
 });
