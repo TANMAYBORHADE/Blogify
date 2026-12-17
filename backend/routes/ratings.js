@@ -1,20 +1,13 @@
 import express from "express";
 import pool from "../db/index.js";
 import auth from "../middleware/auth.js";
+import validate from "../middleware/validate.js";
+import { rateSchema } from "../validation/schemas.js";
 
 const router = express.Router();
 
-router.post("/", auth, async (req, res) => {
+router.post("/", auth, validate(rateSchema), async (req, res) => {
   const { blogId, rating } = req.body;
-
-  if (!blogId || !rating) {
-    return res.status(400).json({ message: "Blog ID and rating are required" });
-  }
-
-  const numericRating = Number(rating);
-  if (numericRating < 1 || numericRating > 5) {
-    return res.status(400).json({ message: "Rating must be between 1 and 5" });
-  }
 
   try {
     await pool.query(
@@ -24,7 +17,7 @@ router.post("/", auth, async (req, res) => {
       ON CONFLICT (blog_id, user_id)
       DO UPDATE SET rating = EXCLUDED.rating, updated_at = NOW()
       `,
-      [blogId, req.user.id, numericRating]
+      [blogId, req.user.id, rating]
     );
 
     const summary = await pool.query(
@@ -44,6 +37,11 @@ router.post("/", auth, async (req, res) => {
       ratingCount: Number(summary.rows[0].rating_count || 0),
     });
   } catch (error) {
+    // 23503 = foreign_key_violation: the blog id does not exist.
+    if (error.code === "23503") {
+      return res.status(404).json({ message: "Blog not found" });
+    }
+    console.error("Error in POST /api/ratings:", error);
     return res.status(500).json({ message: "Failed to submit rating" });
   }
 });

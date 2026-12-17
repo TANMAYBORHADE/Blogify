@@ -128,7 +128,7 @@ export default function Login({ onSuccess, onBack }) {
             style={inputStyle}
           />
           <input
-            placeholder="Password"
+            placeholder={mode === "register" ? "Password (min 8 characters)" : "Password"}
             value={form.password}
             type="password"
             onChange={(event) => setForm({ ...form, password: event.target.value })}
