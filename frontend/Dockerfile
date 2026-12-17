@@ -5,7 +5,8 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install
+# npm ci installs exactly what package-lock.json says (reproducible builds)
+RUN npm ci
 
 COPY . .
 

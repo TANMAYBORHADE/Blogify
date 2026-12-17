@@ -25,17 +25,23 @@ This project runs as a multi-container application with:
 
 ## Pre-Run Setup
 
-1. Review `backend/.env.docker` and set secure values:
-	- `POSTGRES_PASSWORD`
-	- `JWT_SECRET`
-2. Keep `backend/.env.docker` private (already ignored by `.gitignore`).
+1. Create your env file from the template:
+
+   ```
+   cp backend/.env.docker.example backend/.env.docker
+   ```
+
+2. Edit `backend/.env.docker` and set secure values:
+   - `POSTGRES_PASSWORD` and `DB_PASSWORD` (must match)
+   - `JWT_SECRET` (long random string, e.g. `openssl rand -hex 32`)
+3. Keep `backend/.env.docker` private (already ignored by `.gitignore`).
 
 ## Commands To Run The Complete Project
 
 From project root:
 
 ```powershell
-cd D:\CBA\blogify
+cd blogify
 docker compose build
 docker compose up -d
 docker compose ps
@@ -44,7 +50,7 @@ docker compose ps
 Open app:
 
 - Frontend: `http://localhost:5173`
-- Backend health: `http://localhost:5000/health`
+- Backend health: `http://localhost:5000/health` (published on localhost only)
 
 ## Useful Runtime Commands
 
