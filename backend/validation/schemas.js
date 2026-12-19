@@ -56,9 +56,30 @@ export const createBlogSchema = z.object({
   align: z.enum(["left", "center", "right"]).default("left"),
 });
 
+// Pagination: ?page=1&limit=50. Defaults keep old clients working, the cap
+// stops one request from asking for the whole table.
+const pagination = {
+  page: z.coerce.number().int("must be a whole number").min(1, "must be at least 1").default(1),
+  limit: z.coerce
+    .number()
+    .int("must be a whole number")
+    .min(1, "must be at least 1")
+    .max(100, "must be at most 100")
+    .default(50),
+};
+
 export const listBlogsQuerySchema = z.object({
-  id: id.optional(),
+  id: id.optional(), // legacy: GET /api/blogs?id=5 (still used by older clients)
+  ...pagination,
 });
+
+export const myBlogsQuerySchema = z.object(pagination);
+
+// For routes like /api/blogs/:id
+export const blogIdParamSchema = z.object({ id });
+
+// PUT replaces the editable fields, so it uses the same rules as create.
+export const updateBlogSchema = createBlogSchema;
 
 // Ratings -------------------------------------------------------------------
 

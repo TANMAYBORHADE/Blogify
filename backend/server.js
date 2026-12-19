@@ -14,6 +14,7 @@ app.use(
   cors({
     origin: process.env.CORS_ORIGIN || "http://localhost:5173",
     credentials: true,
+    exposedHeaders: ["X-Total-Count"], // so cross-origin JS can read the total
   })
 );
 app.use(express.json({ limit: "1mb" }));
