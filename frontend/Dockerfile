@@ -1,6 +1,6 @@
 # ── STAGE 1: Build the React app ──────────────────────
 # This stage compiles React into static HTML/CSS/JS files
-FROM node:20-alpine AS builder
+FROM node:25-alpine AS builder
 
 WORKDIR /app
 
