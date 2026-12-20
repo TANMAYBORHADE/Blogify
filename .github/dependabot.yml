@@ -1,21 +1,60 @@
 # Opens pull requests when dependencies have updates or security fixes.
 # Each PR runs the CI workflow, so you see if the update breaks anything.
+#
+# Policy: minor/patch updates arrive grouped (one PR). MAJOR upgrades of the
+# libraries below are ignored on purpose: they need code changes and should be
+# done deliberately, with tests, not merged because a bot suggested them.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /backend
     schedule: { interval: weekly }
     open-pull-requests-limit: 3
+    groups:
+      backend-minor-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Express 5 makes req.query read-only; validate middleware needs a change.
+      - dependency-name: express
+        update-types: ["version-update:semver-major"]
+      - dependency-name: dotenv
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: weekly }
     open-pull-requests-limit: 3
+    groups:
+      frontend-minor-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # vite and its React plugin must be upgraded together, on purpose.
+      - dependency-name: vite
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@vitejs/plugin-react"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: docker
     directory: /backend
     schedule: { interval: weekly }
+    ignore:
+      # Odd-numbered Node releases are short-lived "Current" versions, never LTS.
+      - dependency-name: node
+        versions: ["25.x", "27.x"]
+
   - package-ecosystem: docker
     directory: /frontend
     schedule: { interval: weekly }
+    ignore:
+      - dependency-name: node
+        versions: ["25.x", "27.x"]
+
   - package-ecosystem: github-actions   # keeps the pinned SHAs up to date
     directory: /
     schedule: { interval: weekly }
+    groups:
+      actions:
+        patterns: ["*"]
+        # The scanner action is security-sensitive (see GHSA-69fq-xp46-6x23):
+        # it always gets its own PR so it is reviewed on its own.
+        exclude-patterns: ["aquasecurity/*"]

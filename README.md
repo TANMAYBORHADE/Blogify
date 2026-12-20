@@ -116,7 +116,7 @@ Verify signed public base images with Cosign (if installed):
 
 ```powershell
 cosign verify docker.io/library/postgres:15-alpine
-cosign verify docker.io/library/node:20-alpine
+cosign verify docker.io/library/node:24-alpine
 cosign verify docker.io/library/nginx:alpine
 ```
 
