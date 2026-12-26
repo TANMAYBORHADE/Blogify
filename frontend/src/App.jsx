@@ -20,6 +20,17 @@ export default function App() {
     }
   }, []);
 
+  useEffect(() => {
+    const onUnauthorized = () => {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+      window.localStorage.removeItem(USER_STORAGE_KEY);
+      setUser(null);
+      setPage("login");
+    };
+    window.addEventListener("blogify:unauthorized", onUnauthorized);
+    return () => window.removeEventListener("blogify:unauthorized", onUnauthorized);
+  }, []);
+
   const handleLogin = () => setPage("login");
 
   const handleAuthSuccess = ({ token, user: authenticatedUser }) => {

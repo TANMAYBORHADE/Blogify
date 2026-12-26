@@ -16,6 +16,26 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// If the server says our token is no longer valid (expired, or the user was
+// removed), tell the app so it can log out instead of showing broken pages.
+// Login/register also return 401 for wrong passwords, so they are skipped.
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const url = error.config?.url || "";
+    const hadToken = Boolean(error.config?.headers?.Authorization);
+    if (error.response?.status === 401 && hadToken && !url.startsWith("/auth/")) {
+      window.dispatchEvent(new Event("blogify:unauthorized"));
+    }
+    return Promise.reject(error);
+  }
+);
+
+const readPage = (response) => ({
+  blogs: response.data,
+  total: Number(response.headers["x-total-count"] ?? response.data.length),
+});
+
 export const authApi = {
   register: async (payload) => {
     const { data } = await api.post("/auth/register", payload);
@@ -28,13 +48,16 @@ export const authApi = {
 };
 
 export const blogsApi = {
-  list: async () => {
-    const { data } = await api.get("/blogs");
-    return data;
-  },
-  create: async (payload) => {
-    const { data } = await api.post("/blogs", payload);
-    return data;
+  // Returns { blogs, total } so the UI knows whether more pages exist.
+  list: async ({ page = 1, limit = 12 } = {}) =>
+    readPage(await api.get("/blogs", { params: { page, limit } })),
+  mine: async ({ page = 1, limit = 12 } = {}) =>
+    readPage(await api.get("/blogs/mine", { params: { page, limit } })),
+  get: async (id) => (await api.get(`/blogs/${id}`)).data,
+  create: async (payload) => (await api.post("/blogs", payload)).data,
+  update: async (id, payload) => (await api.put(`/blogs/${id}`, payload)).data,
+  remove: async (id) => {
+    await api.delete(`/blogs/${id}`);
   },
 };
 

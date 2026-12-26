@@ -44,6 +44,7 @@ export default function Navbar({ user, active, onNavigate, onLogin, onLogout }) 
             {[
               ["home", "Home"],
               ["read", "Read Blogs"],
+              ["mine", "My Posts"],
               ["create", "Create Blog"],
             ].map(([key, label]) => (
               <button
