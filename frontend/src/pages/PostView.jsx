@@ -2,7 +2,23 @@ import { useState } from "react";
 import Tag from "../components/Tag";
 import StarRating from "../components/StarRating";
 
-export default function PostView({ blog, userRating, onRate, onBack }) {
+const ghostButton = {
+  background: "transparent",
+  border: "1px solid rgba(255,255,255,0.10)",
+  color: "#cbd5e1",
+  padding: "8px 14px",
+  borderRadius: 999,
+  cursor: "pointer",
+  fontWeight: 700,
+  fontSize: 13,
+};
+
+const messageFor = (error, fallback) => error.response?.data?.message || fallback;
+
+export default function PostView({ blog, isOwner, userRating, onRate, onEdit, onDelete, onBack }) {
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [actionError, setActionError] = useState("");
   const [myRating, setMyRating] = useState(userRating || 0);
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState(userRating ? "already-rated" : "idle");
@@ -12,32 +28,70 @@ export default function PostView({ blog, userRating, onRate, onBack }) {
 
     try {
       setSubmitting(true);
+      setActionError("");
       await onRate(myRating);
       setStatus("submitted");
+    } catch (rateError) {
+      setActionError(messageFor(rateError, "Could not submit your rating."));
     } finally {
       setSubmitting(false);
     }
   };
 
+  const confirmDelete = async () => {
+    try {
+      setDeleting(true);
+      setActionError("");
+      await onDelete();
+    } catch (deleteError) {
+      setActionError(messageFor(deleteError, "Could not delete this post."));
+      setDeleting(false);
+    }
+  };
+
   return (
     <div style={{ maxWidth: 820, margin: "0 auto", padding: "4px 0 28px" }}>
-      <button
-        type="button"
-        onClick={onBack}
-        style={{
-          background: "transparent",
-          border: "1px solid rgba(255,255,255,0.10)",
-          color: "#cbd5e1",
-          padding: "8px 14px",
-          borderRadius: 999,
-          cursor: "pointer",
-          fontWeight: 700,
-          fontSize: 13,
-          marginBottom: 24,
-        }}
-      >
-        ← Back
-      </button>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 24 }}>
+        <button type="button" onClick={onBack} style={ghostButton}>
+          ← Back
+        </button>
+
+        {isOwner ? (
+          confirmingDelete ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <span style={{ color: "#fca5a5", fontSize: 13, fontWeight: 700 }}>Delete this post for good?</span>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+                style={{ ...ghostButton, background: "#dc2626", border: "none", color: "#fff", opacity: deleting ? 0.7 : 1 }}
+              >
+                {deleting ? "Deleting..." : "Yes, delete"}
+              </button>
+              <button type="button" onClick={() => setConfirmingDelete(false)} disabled={deleting} style={ghostButton}>
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: "flex", gap: 10 }}>
+              <button type="button" onClick={onEdit} style={ghostButton}>
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingDelete(true)}
+                style={{ ...ghostButton, color: "#fca5a5", borderColor: "rgba(248,113,113,0.35)" }}
+              >
+                Delete
+              </button>
+            </div>
+          )
+        ) : null}
+      </div>
+
+      {actionError && !submitting ? (
+        <p style={{ color: "#fca5a5", fontSize: 13, marginBottom: 16 }}>{actionError}</p>
+      ) : null}
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
         {(blog.tags || []).map((tag) => (
@@ -85,7 +139,16 @@ export default function PostView({ blog, userRating, onRate, onBack }) {
         </div>
       </div>
 
-      <div style={{ fontSize: 16, lineHeight: 1.9, color: "#dbeafe" }}>
+      <div
+        style={{
+          fontSize: blog.fontSize || 16,
+          fontWeight: blog.isBold ? 700 : 400,
+          fontStyle: blog.isItalic ? "italic" : "normal",
+          textAlign: blog.align || "left",
+          lineHeight: 1.9,
+          color: "#dbeafe",
+        }}
+      >
         {String(blog.content || "").split("\n\n").map((paragraph, index) => (
           <p key={index} style={{ marginBottom: 18 }}>
             {paragraph}

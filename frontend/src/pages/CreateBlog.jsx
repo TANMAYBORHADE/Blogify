@@ -14,15 +14,18 @@ const inputStyle = {
   outline: "none",
 };
 
-export default function CreateBlog({ user, onPublished }) {
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
+// Used for both writing a new post and editing one you already published.
+// Pass `blog` to edit it (fields start filled in and Save sends PUT).
+export default function CreateBlog({ user, blog, onSaved, onCancel }) {
+  const editing = Boolean(blog);
+  const [title, setTitle] = useState(blog?.title || "");
+  const [content, setContent] = useState(blog?.content || "");
   const [tagInput, setTagInput] = useState("");
-  const [tags, setTags] = useState([]);
-  const [fontSize, setFontSize] = useState(16);
-  const [bold, setBold] = useState(false);
-  const [italic, setItalic] = useState(false);
-  const [align, setAlign] = useState("left");
+  const [tags, setTags] = useState(blog?.tags || []);
+  const [fontSize, setFontSize] = useState(blog?.fontSize || 16);
+  const [bold, setBold] = useState(blog?.isBold || false);
+  const [italic, setItalic] = useState(blog?.isItalic || false);
+  const [align, setAlign] = useState(blog?.align || "left");
   const [preview, setPreview] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [done, setDone] = useState(false);
@@ -46,10 +49,19 @@ export default function CreateBlog({ user, onPublished }) {
       setError("Title and content are required.");
       return;
     }
+    // Same limits as the server, so people see the problem before sending.
+    if (title.trim().length > 200) {
+      setError("Title must be at most 200 characters.");
+      return;
+    }
+    if (content.length > 50000) {
+      setError("Content must be at most 50000 characters.");
+      return;
+    }
 
     try {
       setPublishing(true);
-      const createdBlog = await blogsApi.create({
+      const payload = {
         title,
         content,
         tags: tags.length ? tags : ["General"],
@@ -57,11 +69,12 @@ export default function CreateBlog({ user, onPublished }) {
         isBold: bold,
         isItalic: italic,
         align,
-      });
+      };
+      const savedBlog = editing ? await blogsApi.update(blog.id, payload) : await blogsApi.create(payload);
       setDone(true);
-      setTimeout(() => onPublished(createdBlog), 750);
-    } catch (createError) {
-      setError(createError.response?.data?.message || "Failed to publish blog.");
+      setTimeout(() => onSaved(savedBlog), 750);
+    } catch (saveError) {
+      setError(saveError.response?.data?.message || (editing ? "Failed to save changes." : "Failed to publish blog."));
     } finally {
       setPublishing(false);
     }
@@ -72,8 +85,8 @@ export default function CreateBlog({ user, onPublished }) {
       <div style={{ minHeight: 540, display: "grid", placeItems: "center", textAlign: "center" }}>
         <div>
           <div style={{ fontSize: 52, marginBottom: 12 }}>🎉</div>
-          <h2 style={{ fontSize: 26, fontWeight: 900, marginBottom: 8 }}>Blog published</h2>
-          <p style={{ color: "#94a3b8" }}>Sending you back to the blog list.</p>
+          <h2 style={{ fontSize: 26, fontWeight: 900, marginBottom: 8 }}>{editing ? "Changes saved" : "Blog published"}</h2>
+          <p style={{ color: "#94a3b8" }}>Opening your post.</p>
         </div>
       </div>
     );
@@ -83,8 +96,8 @@ export default function CreateBlog({ user, onPublished }) {
     <div style={{ maxWidth: 920, margin: "0 auto", padding: "8px 0 24px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginBottom: 22, flexWrap: "wrap" }}>
         <div>
-          <h1 style={{ fontSize: 30, fontWeight: 900, marginBottom: 6 }}>Create a blog</h1>
-          <p style={{ color: "#94a3b8" }}>Write your post, format the text, add tags, and publish.</p>
+          <h1 style={{ fontSize: 30, fontWeight: 900, marginBottom: 6 }}>{editing ? "Edit your blog" : "Create a blog"}</h1>
+          <p style={{ color: "#94a3b8" }}>{editing ? "Change anything and save. Ratings are kept." : "Write your post, format the text, add tags, and publish."}</p>
         </div>
         <button
           type="button"
@@ -288,8 +301,29 @@ export default function CreateBlog({ user, onPublished }) {
           opacity: publishing ? 0.75 : 1,
         }}
       >
-        {publishing ? "Publishing..." : "Publish blog"}
+        {publishing ? (editing ? "Saving..." : "Publishing...") : editing ? "Save changes" : "Publish blog"}
       </button>
+      {editing ? (
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={publishing}
+          style={{
+            marginTop: 18,
+            marginLeft: 12,
+            background: "transparent",
+            border: "1px solid rgba(255,255,255,0.12)",
+            color: "#cbd5e1",
+            padding: "13px 22px",
+            borderRadius: 999,
+            cursor: "pointer",
+            fontWeight: 800,
+            fontSize: 14,
+          }}
+        >
+          Cancel
+        </button>
+      ) : null}
     </div>
   );
 }
