@@ -2,17 +2,15 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
-import dotenv from "dotenv";
+import env from "./config.js";
 import authRoutes from "./routes/auth.js";
 import blogRoutes from "./routes/blogs.js";
 import ratingRoutes from "./routes/ratings.js";
 
-dotenv.config();
-
 const app = express();
 // Docker puts one nginx hop in front of the API. Direct Node runs trust no proxy.
-if (process.env.TRUST_NGINX === "true") app.set("trust proxy", 1);
-const port = process.env.PORT || 5000;
+if (env.TRUST_NGINX) app.set("trust proxy", 1);
+const port = env.PORT;
 
 app.use(helmet({
   // The API returns JSON. Nginx sets the separate policy for the React app.
@@ -27,7 +25,7 @@ app.use(helmet({
 
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN || "http://localhost:5173",
+    origin: env.CORS_ORIGIN,
     credentials: true,
     exposedHeaders: ["X-Total-Count"], // so cross-origin JS can read the total
   })

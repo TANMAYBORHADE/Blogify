@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import env from "../config.js";
 
 export default function auth(req, res, next) {
   const header = req.headers.authorization || "";
@@ -9,7 +10,7 @@ export default function auth(req, res, next) {
   }
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const payload = jwt.verify(token, env.JWT_SECRET);
     req.user = payload;
     return next();
   } catch (error) {

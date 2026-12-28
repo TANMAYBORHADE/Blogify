@@ -48,9 +48,13 @@ jobs:
       - name: Backend - syntax check
         working-directory: backend
         run: |
-          for f in server.js routes/*.js middleware/*.js validation/*.js db/*.js; do
+          for f in server.js config.js routes/*.js middleware/*.js validation/*.js db/*.js; do
             node --check "$f"
           done
+
+      - name: Backend - startup configuration checks
+        working-directory: backend
+        run: node --test test/config.test.js
 
       - name: Backend - audit production dependencies
         working-directory: backend
@@ -84,7 +88,9 @@ jobs:
 
       # Placeholder secrets: this database only lives for this CI run.
       - name: Create env file from the example
-        run: cp backend/.env.docker.example backend/.env.docker
+        run: |
+          sed "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" \
+            backend/.env.docker.example > backend/.env.docker
 
       # --wait blocks until every service with a healthcheck reports healthy,
       # so this step also proves db -> backend -> frontend start in order.

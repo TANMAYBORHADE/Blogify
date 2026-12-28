@@ -33,8 +33,14 @@ This project runs as a multi-container application with:
 
 2. Edit `backend/.env.docker` and set secure values:
    - `POSTGRES_PASSWORD` and `DB_PASSWORD` (must match)
-   - `JWT_SECRET` (long random string, e.g. `openssl rand -hex 32`)
+   - Set `JWT_SECRET` to a fresh random key. Generate one locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Keep it private. Changing it invalidates existing login tokens.
 3. Keep `backend/.env.docker` private (already ignored by `.gitignore`).
+
+### Backend startup checks
+
+Start Node from `backend/` to load its local `.env`. Supply a PostgreSQL `DATABASE_URL` or set `DB_HOST`, `DB_NAME`, `DB_USER` and `DB_PASSWORD` together. The host settings take precedence. The database port defaults to 5432 and the API port to 5000.
+
+The server checks configuration before listening. It rejects missing settings, invalid ports, and JWT secrets shorter than 32 characters or matching common placeholders. These checks cannot establish randomness or database connectivity. CI generates its own temporary signing key.
 
 ## Commands To Run The Complete Project
 
