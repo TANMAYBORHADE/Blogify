@@ -120,6 +120,18 @@ cosign verify docker.io/library/node:24-alpine
 cosign verify docker.io/library/nginx:alpine
 ```
 
+## Docker Hub publishing
+
+Pull requests to main run CI checks without Docker Hub credentials. After a push to main passes CI, GitHub Actions publishes both images.
+
+1. Create a [Docker Hub personal access token](https://docs.docker.com/security/access-tokens/) with Read and Write permissions for an account that can push to both image repositories.
+2. In GitHub, open Settings → Secrets and variables → Actions. Add two repository secrets under these exact names.
+   - `DOCKER_USERNAME` holds your Docker ID, which also supplies the image namespace.
+   - `DOCKER_PASSWORD` holds the access token. Keep the token out of source files and logs.
+3. Re-run the failed publish job or check the next push to main. Verify that both `blogify-backend` and `blogify-frontend` have the `latest` tag and the full commit SHA tag on Docker Hub.
+
+The initial check catches missing or blank secrets. Docker Hub verifies the credentials at login and checks write access when each image is pushed.
+
 ## Stop / Cleanup Commands
 
 Stop services:

@@ -157,6 +157,20 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      - name: Check Docker Hub credentials
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+        run: |
+          missing=0
+          for key in DOCKER_USERNAME DOCKER_PASSWORD; do
+            if [[ -z "${!key//[[:space:]]/}" ]]; then
+              echo "::error::Set $key in GitHub Actions repository secrets. See README for Docker Hub setup."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
