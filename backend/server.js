@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import { rateLimit } from "express-rate-limit";
 import dotenv from "dotenv";
 import authRoutes from "./routes/auth.js";
 import blogRoutes from "./routes/blogs.js";
@@ -8,6 +9,8 @@ import ratingRoutes from "./routes/ratings.js";
 dotenv.config();
 
 const app = express();
+// Docker puts one nginx hop in front of the API. Direct Node runs trust no proxy.
+if (process.env.TRUST_NGINX === "true") app.set("trust proxy", 1);
 const port = process.env.PORT || 5000;
 
 app.use(
@@ -17,6 +20,25 @@ app.use(
     exposedHeaders: ["X-Total-Count"], // so cross-origin JS can read the total
   })
 );
+// Counters are per process. Multiple replicas need a shared store for a fleet-wide cap.
+const apiLimit = rateLimit({
+  windowMs: 60_000,
+  limit: 100,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Too many API requests. Please try again later." },
+});
+
+const authLimit = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Too many login or registration attempts. Please try again later." },
+});
+
+app.use("/api", apiLimit);
+app.post(["/api/auth/login", "/api/auth/register"], authLimit);
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/", (req, res) => {

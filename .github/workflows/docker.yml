@@ -121,6 +121,14 @@ jobs:
             -H "Authorization: Bearer $TOKEN2")
           test "$CODE" = "403"
 
+          echo "login and registration share five attempts per client"
+          # The three registrations above count. nginx must ignore client-supplied IPs.
+          for expected in 400 400 429; do
+            CODE=$(curl -sS -o /dev/null -w '%{http_code}' "$BASE/api/auth/login" \
+              -H "$JSON" -H "X-Forwarded-For: 192.0.2.42" -d '{}')
+            test "$CODE" = "$expected"
+          done
+
       # Fails the build on CRITICAL vulnerabilities that already have a fix.
       - name: Scan backend image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.35.0 (safe release per GHSA-69fq-xp46-6x23)
