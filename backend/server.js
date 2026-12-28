@@ -24,8 +24,16 @@ app.use(helmet({
 }));
 
 app.use(
+  (req, res, next) => {
+    res.vary("Origin");
+    const origin = req.get("Origin");
+    if (origin !== undefined && origin !== env.CORS_ORIGIN) {
+      return res.status(403).json({ message: "Origin not allowed" });
+    }
+    next();
+  },
   cors({
-    origin: env.CORS_ORIGIN,
+    origin: [env.CORS_ORIGIN],
     credentials: true,
     exposedHeaders: ["X-Total-Count"], // so cross-origin JS can read the total
   })

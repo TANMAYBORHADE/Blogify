@@ -41,7 +41,7 @@ export DOCKERHUB_USER=youruser
 export IMAGE_TAG=latest
 
 # Load secrets from your PRIVATE env file into this shell (never commit it):
-#   POSTGRES_PASSWORD and JWT_SECRET are required by docker-stack.yml
+#   POSTGRES_PASSWORD, JWT_SECRET and CORS_ORIGIN are required by docker-stack.yml
 set -a; source backend/.env.docker; set +a
 # Then proceed:
 

@@ -42,6 +42,12 @@ Start Node from `backend/` to load its local `.env`. Supply a PostgreSQL `DATABA
 
 The server checks configuration before listening. It rejects missing settings, invalid ports, and JWT secrets shorter than 32 characters or matching common placeholders. These checks cannot establish randomness or database connectivity. CI generates its own temporary signing key.
 
+### Browser origins and request limits
+
+Set `CORS_ORIGIN` to the exact frontend origin, including scheme and any non-default port, without a trailing slash. Local Compose explicitly uses `http://localhost:5173`. Production requires this setting. For Swarm, export it before deploying. Use your actual HTTPS origin on a public deployment. Requests with another Origin receive 403. Clients without an Origin still need normal authentication on protected routes.
+
+Nginx limits `/api/` to 5 requests per second per client IP with a burst allowance of 20. Excess requests receive 429 and a one-second retry hint. Express separately enforces 100 API requests per minute and 5 combined login and registration attempts per 15 minutes. Counters are local to each container. Clients behind the same gateway may share a quota.
+
 ## Commands To Run The Complete Project
 
 From project root:
