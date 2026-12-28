@@ -23,7 +23,17 @@ test("accepts both database modes with default ports", () => {
   }
 });
 
+const production = { ...host, JWT_SECRET: key, NODE_ENV: "production" };
+
+test("accepts an explicit production origin", () => {
+  assert.equal(check({ ...production, CORS_ORIGIN: "https://blog.example.com" }).status, 0);
+});
+
 for (const [index, [name, input]] of [
+  ["CORS_ORIGIN", production],
+  ["CORS_ORIGIN", { ...production, CORS_ORIGIN: "https://*.example.com" }],
+  ["CORS_ORIGIN", { ...production, CORS_ORIGIN: "https://example.com/blog" }],
+  ["CORS_ORIGIN", { ...production, CORS_ORIGIN: "https://user@example.com" }],
   ["JWT_SECRET", { DATABASE_URL: url }],
   ["JWT_SECRET", { DATABASE_URL: url, JWT_SECRET: "private-value" }],
   ["JWT_SECRET", { DATABASE_URL: url, JWT_SECRET: "change-me-to-a-long-random-string" }],

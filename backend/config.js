@@ -23,11 +23,24 @@ const database = process.env.DB_HOST !== undefined
     }
   : { DATABASE_URL: postgresUrl };
 
+// An origin has no credentials, path, query, fragment or wildcard.
+const origin = z.string().refine((value) => {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol)
+      && !value.includes("*") && value === url.origin;
+  } catch {
+    return false;
+  }
+});
+
 const schema = z.object({
   ...database,
   PORT: port.prefault("5000"),
   TRUST_NGINX: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
-  CORS_ORIGIN: z.url({ protocol: /^https?$/ }).default("http://localhost:5173"),
+  CORS_ORIGIN: process.env.NODE_ENV === "production"
+    ? origin
+    : origin.default("http://localhost:5173"),
   JWT_SECRET: z.string().min(32)
     .refine((value) => value === value.trim() && !/^(change[-_ ]?me|replace[-_ ]?me|example|placeholder)/i.test(value))
     .refine((value) => !/^(.{1,16})\1+$/.test(value)),
