@@ -1,6 +1,7 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import env from "../config.js";
 import pool from "../db/index.js";
 import validate from "../middleware/validate.js";
 import { registerSchema, loginSchema } from "../validation/schemas.js";
@@ -10,7 +11,7 @@ const router = express.Router();
 function signUser(user) {
   return jwt.sign(
     { id: user.id, email: user.email, name: user.name },
-    process.env.JWT_SECRET,
+    env.JWT_SECRET,
     { expiresIn: "7d" }
   );
 }

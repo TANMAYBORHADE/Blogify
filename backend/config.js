@@ -1,0 +1,45 @@
+import "dotenv/config";
+import { z } from "zod";
+
+const port = z.string().regex(/^\d+$/).transform(Number).pipe(z.int().min(1).max(65535));
+const required = z.string().trim().min(1);
+const postgresUrl = z.string().refine((value) => {
+  try {
+    const url = new URL(value);
+    return ["postgres:", "postgresql:"].includes(url.protocol)
+      && url.hostname !== "" && url.pathname.length > 1 && url.port !== "0";
+  } catch {
+    return false;
+  }
+});
+
+const database = process.env.DB_HOST !== undefined
+  ? {
+      DB_HOST: required,
+      DB_PORT: port.prefault("5432"),
+      DB_NAME: required,
+      DB_USER: required,
+      DB_PASSWORD: z.string().refine((value) => value.trim().length > 0),
+    }
+  : { DATABASE_URL: postgresUrl };
+
+const schema = z.object({
+  ...database,
+  PORT: port.prefault("5000"),
+  TRUST_NGINX: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  CORS_ORIGIN: z.url({ protocol: /^https?$/ }).default("http://localhost:5173"),
+  JWT_SECRET: z.string().min(32)
+    .refine((value) => value === value.trim() && !/^(change[-_ ]?me|replace[-_ ]?me|example|placeholder)/i.test(value))
+    .refine((value) => !/^(.{1,16})\1+$/.test(value)),
+});
+
+const result = schema.safeParse(process.env);
+if (!result.success) {
+  // Only print field names. Validation details can include credentials.
+  const fields = new Set(result.error.issues.map((issue) => issue.path.join(".")));
+  console.error("Missing or invalid configuration:", [...fields].join(", "));
+  if (fields.has("JWT_SECRET")) console.error("Generate a random JWT_SECRET with openssl rand -hex 32.");
+  process.exit(1);
+}
+
+export default result.data;
