@@ -30,6 +30,8 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: blogify-backend
+    environment:
+      TRUST_NGINX: "true"
     restart: unless-stopped
     env_file:
       - ./backend/.env.docker
