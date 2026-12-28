@@ -100,6 +100,15 @@ jobs:
           echo "frontend serves the page"
           curl -fsS "$BASE/" > /dev/null
 
+          echo "check browser and API security headers"
+          for path in / /api/blogs; do
+            headers=$(curl -fsS -D - -o /dev/null "$BASE$path" | tr -d '\r')
+            grep -qi '^X-Frame-Options: DENY$' <<< "$headers"
+            grep -qi '^X-Content-Type-Options: nosniff$' <<< "$headers"
+            grep -qi "^Content-Security-Policy: .*frame-ancestors 'none'" <<< "$headers"
+            if grep -Eqi '^(X-Powered-By:|Server: nginx/)' <<< "$headers"; then exit 1; fi
+          done
+
           echo "register returns a token"
           TOKEN=$(curl -fsS -X POST "$BASE/api/auth/register" -H "$JSON" \
             -d '{"name":"CI","email":"ci@example.com","password":"password123"}' | jq -er .token)
