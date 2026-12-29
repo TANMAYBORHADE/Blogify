@@ -1,3 +1,5 @@
+-- Up Migration
+-- Adopt the existing Blogify schema without dropping tables or resetting sequences.
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 CREATE TABLE IF NOT EXISTS users (
@@ -35,3 +37,9 @@ CREATE TABLE IF NOT EXISTS ratings (
 
 CREATE INDEX IF NOT EXISTS idx_blogs_author_id ON blogs(author_id);
 CREATE INDEX IF NOT EXISTS idx_ratings_blog_id ON ratings(blog_id);
+
+-- Down Migration
+DO $$
+BEGIN
+  RAISE EXCEPTION 'Cannot roll back the Blogify baseline: tables may predate migrations';
+END $$;
