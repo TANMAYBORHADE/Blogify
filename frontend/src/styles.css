@@ -29,3 +29,29 @@ textarea:focus-visible {
 a {
   color: inherit;
 }
+
+.draft-label {
+  display: inline-block;
+  align-self: flex-start;
+  border-radius: 999px;
+  padding: 6px 12px;
+  color: #fcd38a;
+  background: #382b1e;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.secondary-action {
+  margin: 12px 0 0 12px;
+  border: 1px solid #5c6093;
+  background: #1c2140;
+  color: #dddafe;
+  border-radius: 999px;
+  padding: 12px 20px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.secondary-action:hover { background: #303765; }
+.secondary-action:disabled { opacity: .6; cursor: wait; }
