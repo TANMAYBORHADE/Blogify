@@ -136,6 +136,12 @@ jobs:
             -H "Authorization: Bearer $TOKEN2")
           test "$CODE" = "403"
 
+      - name: Reapply migrations and verify the smoke test post survived
+        run: |
+          docker compose exec -T backend node db/migration-cli.js up
+          docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT count(*) FROM pgmigrations"' | grep -Eq '^[1-9][0-9]*$'
+          curl -fsS http://localhost:5173/api/blogs | jq -e 'length == 1 and .[0].title == "CI post"'
+
       - name: Check shared network login and registration
         run: node .github/scripts/check-auth-limits.mjs
 

@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import env from "./config.js";
+import { migrate } from "./db/migrate.js";
 import authRoutes from "./routes/auth.js";
 import blogRoutes from "./routes/blogs.js";
 import ratingRoutes from "./routes/ratings.js";
@@ -78,6 +79,14 @@ app.use((err, req, res, next) => {
   console.error("Unhandled error:", err);
   return res.status(500).json({ message: "Internal server error" });
 });
+
+// Do not serve requests against an outdated schema.
+try {
+  await migrate();
+} catch (error) {
+  console.error("Database startup failed:", error.message);
+  process.exit(1);
+}
 
 app.listen(port, () => {
   console.log(`Blogify API running on port ${port}`);

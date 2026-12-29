@@ -42,6 +42,16 @@ Start Node from `backend/` to load its local `.env`. Supply a PostgreSQL `DATABA
 
 The server checks configuration before listening. It rejects missing settings, invalid ports, and JWT secrets shorter than 32 characters or matching common placeholders. These checks cannot establish randomness or database connectivity. CI generates its own temporary signing key.
 
+### Database migrations
+
+On startup the API applies pending SQL files from `backend/migrations/` before listening. PostgreSQL records completed versions in `public.pgmigrations`. A database lock serializes startup across replicas. Startup now requires a reachable database and permission to apply schema changes.
+
+The baseline creates tables on a fresh database. On an existing installation it expects the original Blogify schema and keeps existing rows. It does not repair a manually modified schema. Back up existing data before upgrading. Keep the Postgres volume when updating Compose.
+
+From `backend/`, run `npm run migrate:up` to apply pending changes manually using the configured database. In Compose, use `docker compose exec backend node db/migration-cli.js up` from the project root. The image has no npm.
+
+For each change, add a new UTC timestamped SQL file with `-- Up Migration` and `-- Down Migration` sections. Leave applied files unchanged. Test both directions on a disposable database. With the API stopped, `npm run migrate:down` reverses one migration. The baseline refuses rollback to protect existing data. Starting the same application version again reapplies pending changes, so coordinate any rollback with the application version.
+
 ### Browser origins and request limits
 
 Set `CORS_ORIGIN` to the exact frontend origin, including scheme and any non-default port, without a trailing slash. Local Compose explicitly uses `http://localhost:5173`. Production requires this setting. For Swarm, export it before deploying. Use your actual HTTPS origin on a public deployment. Requests with another Origin receive 403. Clients without an Origin still need normal authentication on protected routes.
