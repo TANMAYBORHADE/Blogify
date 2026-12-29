@@ -14,6 +14,7 @@ export default function Navbar({ user, active, onNavigate, onLogin, onLogout }) 
         style={{
           maxWidth: 1180,
           margin: "0 auto",
+          flexWrap: "wrap",
           padding: "16px 24px",
           display: "flex",
           alignItems: "center",
@@ -46,6 +47,7 @@ export default function Navbar({ user, active, onNavigate, onLogin, onLogout }) 
               ["read", "Read Blogs"],
               ["mine", "My Posts"],
               ["create", "Create Blog"],
+              ["profile", "Profile"],
             ].map(([key, label]) => (
               <button
                 key={key}

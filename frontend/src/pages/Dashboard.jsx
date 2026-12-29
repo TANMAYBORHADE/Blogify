@@ -5,6 +5,7 @@ import { blogsApi, ratingsApi } from "../api/axios";
 import usePagedBlogs from "../hooks/usePagedBlogs";
 import CreateBlog from "./CreateBlog";
 import ReadBlogs from "./ReadBlogs";
+import Profile from "./Profile";
 import PostView from "./PostView";
 
 function HomeView({ blogs, status, error, onOpen, onWrite, onRead }) {
@@ -136,6 +137,7 @@ export default function Dashboard({ user, onLogout }) {
       <Navbar user={user} active={view === "edit" ? "mine" : view} onNavigate={setView} onLogout={onLogout} />
 
       <main style={{ maxWidth: 1180, margin: "0 auto", padding: "26px 24px 72px" }}>
+        {view === "profile" && <Profile onPosts={() => setView("mine")} />}
         {view === "home" && (
           <HomeView
             blogs={all.blogs}
