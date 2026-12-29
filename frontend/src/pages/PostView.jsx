@@ -98,6 +98,7 @@ export default function PostView({ blog, isOwner, userRating, onRate, onEdit, on
           <Tag key={tag} label={tag} />
         ))}
       </div>
+      {blog.status === "draft" && <span className="draft-label">Private draft · Only you can see this</span>}
       <h1 style={{ fontSize: "clamp(2rem, 4vw, 3rem)", lineHeight: 1.15, fontWeight: 900, marginBottom: 14 }}>
         {blog.title}
       </h1>
@@ -130,13 +131,13 @@ export default function PostView({ blog, isOwner, userRating, onRate, onEdit, on
           <p style={{ fontWeight: 800, fontSize: 14 }}>{blog.author}</p>
           <p style={{ color: "#64748b", fontSize: 12 }}>{blog.date} · {blog.readTime} read</p>
         </div>
-        <div style={{ marginLeft: "auto", textAlign: "right" }}>
+        {blog.status === "published" && <div style={{ marginLeft: "auto", textAlign: "right" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
             <StarRating value={Math.round(blog.rating || 0)} readonly />
             <span style={{ fontWeight: 900, fontSize: 14 }}>{Number(blog.rating || 0).toFixed(1)}</span>
           </div>
           <span style={{ color: "#64748b", fontSize: 11 }}>{blog.ratingCount || 0} ratings</span>
-        </div>
+        </div>}
       </div>
 
       <div
@@ -156,7 +157,7 @@ export default function PostView({ blog, isOwner, userRating, onRate, onEdit, on
         ))}
       </div>
 
-      <section style={{ marginTop: 42, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 18, padding: 22 }}>
+      {blog.status === "published" && <section style={{ marginTop: 42, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 18, padding: 22 }}>
         <h3 style={{ fontSize: 18, fontWeight: 900, marginBottom: 14 }}>Rate this blog</h3>
         {status === "submitted" ? (
           <p style={{ color: "#86efac", fontWeight: 700 }}>Thanks for rating. You gave it {myRating} star{myRating > 1 ? "s" : ""}.</p>
@@ -184,7 +185,7 @@ export default function PostView({ blog, isOwner, userRating, onRate, onEdit, on
             </button>
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

@@ -39,13 +39,13 @@ export default function BlogCard({ blog, onClick }) {
           by {blog.author} · {blog.date} · {blog.readTime} read
         </p>
       </div>
-      <div style={{ textAlign: "right", flexShrink: 0, minWidth: 70 }}>
+      {blog.status === "draft" ? <span className="draft-label">Draft</span> : <div style={{ textAlign: "right", flexShrink: 0, minWidth: 70 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
           <span style={{ color: "#f59e0b", fontSize: 14 }}>★</span>
           <span style={{ fontWeight: 800, fontSize: 15 }}>{rating}</span>
         </div>
         <span style={{ fontSize: 11, color: "#64748b" }}>{blog.ratingCount || 0} ratings</span>
-      </div>
+      </div>}
     </article>
   );
 }

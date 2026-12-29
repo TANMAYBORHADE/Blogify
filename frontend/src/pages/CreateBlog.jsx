@@ -28,7 +28,7 @@ export default function CreateBlog({ user, blog, onSaved, onCancel }) {
   const [align, setAlign] = useState(blog?.align || "left");
   const [preview, setPreview] = useState(false);
   const [publishing, setPublishing] = useState(false);
-  const [done, setDone] = useState(false);
+  const published = blog?.status === "published";
   const [error, setError] = useState("");
 
   const previewBlocks = useMemo(() => content.split("\n\n").filter(Boolean), [content]);
@@ -42,7 +42,7 @@ export default function CreateBlog({ user, blog, onSaved, onCancel }) {
     setTagInput("");
   };
 
-  const publish = async () => {
+  const save = async (status) => {
     setError("");
 
     if (!title.trim() || !content.trim()) {
@@ -62,6 +62,7 @@ export default function CreateBlog({ user, blog, onSaved, onCancel }) {
     try {
       setPublishing(true);
       const payload = {
+        status,
         title,
         content,
         tags: tags.length ? tags : ["General"],
@@ -71,8 +72,7 @@ export default function CreateBlog({ user, blog, onSaved, onCancel }) {
         align,
       };
       const savedBlog = editing ? await blogsApi.update(blog.id, payload) : await blogsApi.create(payload);
-      setDone(true);
-      setTimeout(() => onSaved(savedBlog), 750);
+      onSaved(savedBlog);
     } catch (saveError) {
       setError(saveError.response?.data?.message || (editing ? "Failed to save changes." : "Failed to publish blog."));
     } finally {
@@ -80,24 +80,12 @@ export default function CreateBlog({ user, blog, onSaved, onCancel }) {
     }
   };
 
-  if (done) {
-    return (
-      <div style={{ minHeight: 540, display: "grid", placeItems: "center", textAlign: "center" }}>
-        <div>
-          <div style={{ fontSize: 52, marginBottom: 12 }}>🎉</div>
-          <h2 style={{ fontSize: 26, fontWeight: 900, marginBottom: 8 }}>{editing ? "Changes saved" : "Blog published"}</h2>
-          <p style={{ color: "#94a3b8" }}>Opening your post.</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div style={{ maxWidth: 920, margin: "0 auto", padding: "8px 0 24px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginBottom: 22, flexWrap: "wrap" }}>
         <div>
           <h1 style={{ fontSize: 30, fontWeight: 900, marginBottom: 6 }}>{editing ? "Edit your blog" : "Create a blog"}</h1>
-          <p style={{ color: "#94a3b8" }}>{editing ? "Change anything and save. Ratings are kept." : "Write your post, format the text, add tags, and publish."}</p>
+          <p style={{ color: "#94a3b8" }}>{published ? "Move this post to drafts to hide it from readers. Ratings are kept." : "Save privately or publish when ready."}</p>
         </div>
         <button
           type="button"
@@ -286,7 +274,7 @@ export default function CreateBlog({ user, blog, onSaved, onCancel }) {
 
       <button
         type="button"
-        onClick={publish}
+        onClick={() => save("published")}
         disabled={publishing}
         style={{
           marginTop: 18,
@@ -301,7 +289,11 @@ export default function CreateBlog({ user, blog, onSaved, onCancel }) {
           opacity: publishing ? 0.75 : 1,
         }}
       >
-        {publishing ? (editing ? "Saving..." : "Publishing...") : editing ? "Save changes" : "Publish blog"}
+        {publishing ? "Saving..." : published ? "Save changes" : "Publish blog"}
+      </button>
+      <button type="button" className="secondary-action" disabled={publishing}
+        onClick={() => save("draft")}>
+        {published ? "Move to drafts" : "Save draft"}
       </button>
       {editing ? (
         <button

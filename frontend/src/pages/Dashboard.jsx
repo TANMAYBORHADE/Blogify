@@ -152,8 +152,8 @@ export default function Dashboard({ user, onLogout }) {
             list={mine}
             onOpen={openBlog}
             heading="My posts"
-            subheading="Posts you wrote. Open one to edit or delete it."
-            emptyText="You have not published anything yet."
+            subheading="Your private drafts and published posts. Open one to edit it."
+            emptyText="You have no posts yet."
             emptyActionLabel="Write your first post"
             onEmptyAction={() => setView("create")}
           />
