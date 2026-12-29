@@ -55,3 +55,32 @@ a {
 
 .secondary-action:hover { background: #303765; }
 .secondary-action:disabled { opacity: .6; cursor: wait; }
+
+.discussion { margin-top: 38px; overflow-wrap: anywhere; }
+.discussion textarea {
+  resize: vertical;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #3b4262;
+  border-radius: 14px;
+  background: #141a2c;
+  color: #f1f5f9;
+  margin: 12px 0;
+}
+.discussion article { padding: 22px 0; border-top: 1px solid #293149; }
+.discussion p { white-space: pre-wrap; line-height: 1.65; color: #dbeafe; }
+.discussion small { color: #a2aec5; }
+.discussion button {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 0;
+  margin-right: 18px;
+  background: transparent;
+  color: #b7baff;
+  border: 0;
+}
+.discussion button:disabled { opacity: .55; cursor: default; }
+.discussion [role="alert"] { color: #fca5a5; }
+.comment-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+.comment-row button { background: #5147c4; border-radius: 24px; padding: 11px 20px; color: white; margin: 0; }
