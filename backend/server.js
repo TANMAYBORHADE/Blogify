@@ -47,16 +47,7 @@ const apiLimit = rateLimit({
   message: { message: "Too many API requests. Please try again later." },
 });
 
-const authLimit = rateLimit({
-  windowMs: 15 * 60_000,
-  limit: 5,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: { message: "Too many login or registration attempts. Please try again later." },
-});
-
 app.use("/api", apiLimit);
-app.post(["/api/auth/login", "/api/auth/register"], authLimit);
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/", (req, res) => {

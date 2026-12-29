@@ -136,13 +136,8 @@ jobs:
             -H "Authorization: Bearer $TOKEN2")
           test "$CODE" = "403"
 
-          echo "login and registration share five attempts per client"
-          # The three registrations above count. nginx must ignore client-supplied IPs.
-          for expected in 400 400 429; do
-            CODE=$(curl -sS -o /dev/null -w '%{http_code}' "$BASE/api/auth/login" \
-              -H "$JSON" -H "X-Forwarded-For: 192.0.2.42" -d '{}')
-            test "$CODE" = "$expected"
-          done
+      - name: Check shared network login and registration
+        run: node .github/scripts/check-auth-limits.mjs
 
       - name: Verify CORS and nginx burst limits
         run: node .github/scripts/check-network.mjs
