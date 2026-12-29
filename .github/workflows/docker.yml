@@ -148,6 +148,9 @@ jobs:
       - name: Verify CORS and nginx burst limits
         run: node .github/scripts/check-network.mjs
 
+      - name: Verify author privacy and publishing
+        run: docker compose exec -T backend node --input-type=module < .github/scripts/check-posts.mjs
+
       # Fails the build on CRITICAL vulnerabilities that already have a fix.
       - name: Scan backend image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.35.0 (safe release per GHSA-69fq-xp46-6x23)

@@ -10,16 +10,17 @@ router.post("/", auth, validate(rateSchema), async (req, res) => {
   const { blogId, rating } = req.body;
 
   try {
-    await pool.query(
+    const written = await pool.query(
       `
       INSERT INTO ratings (blog_id, user_id, rating)
-      VALUES ($1, $2, $3)
+      SELECT id, $2, $3 FROM blogs WHERE id = $1 AND status = 'published'
       ON CONFLICT (blog_id, user_id)
       DO UPDATE SET rating = EXCLUDED.rating, updated_at = NOW()
       `,
       [blogId, req.user.id, rating]
     );
 
+    if (!written.rowCount) return res.status(404).json({ message: "Blog not found" });
     const summary = await pool.query(
       `
       SELECT
