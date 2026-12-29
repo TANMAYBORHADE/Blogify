@@ -158,7 +158,7 @@ export default function PostView({ userId, blog, isOwner, userRating, onRate, on
         ))}
       </div>
 
-      {blog.status === "published" && <section style={{ marginTop: 42, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 18, padding: 22 }}>
+      {userId && blog.status === "published" && <section style={{ marginTop: 42, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 18, padding: 22 }}>
         <h3 style={{ fontSize: 18, fontWeight: 900, marginBottom: 14 }}>Rate this blog</h3>
         {status === "submitted" ? (
           <p style={{ color: "#86efac", fontWeight: 700 }}>Thanks for rating. You gave it {myRating} star{myRating > 1 ? "s" : ""}.</p>

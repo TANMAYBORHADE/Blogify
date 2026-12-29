@@ -1,59 +1,62 @@
 import { useEffect, useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 
-const USER_STORAGE_KEY = "blogify_user";
-const TOKEN_STORAGE_KEY = "blogify_token";
+const USER = "blogify_user";
+const TOKEN = "blogify_token";
+
+function storedUser() {
+  try {
+    const user = JSON.parse(localStorage.getItem(USER));
+    return user?.id && localStorage.getItem(TOKEN) ? user : null;
+  } catch {
+    return null;
+  }
+}
+
+function AppRoutes() {
+  const [user, setUser] = useState(storedUser);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  function clearSession() {
+    localStorage.removeItem(USER);
+    localStorage.removeItem(TOKEN);
+    setUser(null);
+  }
+
+  useEffect(() => {
+    function expired() {
+      clearSession();
+      navigate("/login", { replace: true, state: { from: location.pathname } });
+    }
+    window.addEventListener("blogify:unauthorized", expired);
+    return () => window.removeEventListener("blogify:unauthorized", expired);
+  }, [navigate, location.pathname]);
+
+  function signIn({ user, token }) {
+    localStorage.setItem(USER, JSON.stringify(user));
+    localStorage.setItem(TOKEN, token);
+    setUser(user);
+  }
+
+  const from = location.state?.from;
+  const destination = typeof from === "string" && /^\/(?!\/)/.test(from) ? from : "/dashboard";
+  return (
+    <Routes>
+      <Route path="/" element={user ? <Navigate to="/dashboard" replace /> : <Landing onLogin={() => navigate("/login")} />} />
+      <Route path="/login" element={user ? <Navigate to={destination} replace /> :
+        <Login onSuccess={signIn} onBack={() => navigate("/")} />} />
+      <Route path="/*" element={<Dashboard user={user} onLogout={() => {
+        clearSession();
+        navigate("/", { replace: true });
+      }} />} />
+    </Routes>
+  );
+}
 
 export default function App() {
-  const [page, setPage] = useState("landing");
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    const storedUser = window.localStorage.getItem(USER_STORAGE_KEY);
-    const storedToken = window.localStorage.getItem(TOKEN_STORAGE_KEY);
-
-    if (storedUser && storedToken) {
-      setUser(JSON.parse(storedUser));
-      setPage("dashboard");
-    }
-  }, []);
-
-  useEffect(() => {
-    const onUnauthorized = () => {
-      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-      window.localStorage.removeItem(USER_STORAGE_KEY);
-      setUser(null);
-      setPage("login");
-    };
-    window.addEventListener("blogify:unauthorized", onUnauthorized);
-    return () => window.removeEventListener("blogify:unauthorized", onUnauthorized);
-  }, []);
-
-  const handleLogin = () => setPage("login");
-
-  const handleAuthSuccess = ({ token, user: authenticatedUser }) => {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
-    window.localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(authenticatedUser));
-    setUser(authenticatedUser);
-    setPage("dashboard");
-  };
-
-  const handleLogout = () => {
-    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-    window.localStorage.removeItem(USER_STORAGE_KEY);
-    setUser(null);
-    setPage("landing");
-  };
-
-  if (page === "landing") {
-    return <Landing onLogin={handleLogin} />;
-  }
-
-  if (page === "login") {
-    return <Login onSuccess={handleAuthSuccess} onBack={() => setPage("landing")} />;
-  }
-
-  return <Dashboard user={user} onLogout={handleLogout} />;
+  return <BrowserRouter><AppRoutes /></BrowserRouter>;
 }

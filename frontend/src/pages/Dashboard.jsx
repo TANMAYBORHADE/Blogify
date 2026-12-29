@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import BlogCard from "../components/BlogCard";
 import { blogsApi, ratingsApi } from "../api/axios";
@@ -8,7 +9,7 @@ import ReadBlogs from "./ReadBlogs";
 import Profile from "./Profile";
 import PostView from "./PostView";
 
-function HomeView({ blogs, status, error, onOpen, onWrite, onRead }) {
+function HomeView({ blogs, status, error, onWrite, onRead }) {
   const featured = useMemo(() => blogs.slice(0, 3), [blogs]);
 
   return (
@@ -73,7 +74,7 @@ function HomeView({ blogs, status, error, onOpen, onWrite, onRead }) {
       ) : featured.length ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {featured.map((blog) => (
-            <BlogCard key={blog.id} blog={blog} onClick={() => onOpen(blog)} />
+            <BlogCard key={blog.id} blog={blog} />
           ))}
         </div>
       ) : (
@@ -83,106 +84,88 @@ function HomeView({ blogs, status, error, onOpen, onWrite, onRead }) {
   );
 }
 
+const links = { home: "/dashboard", read: "/blogs", mine: "/my-posts", create: "/write", profile: "/profile" };
+
+function Feed({ view }) {
+  const navigate = useNavigate();
+  const mine = view === "mine";
+  const list = usePagedBlogs(mine ? blogsApi.mine : blogsApi.list);
+  const write = () => navigate(links.create);
+  if (view === "home") {
+    return <HomeView {...list} onWrite={write} onRead={() => navigate(links.read)} />;
+  }
+  if (mine) {
+    return <ReadBlogs list={list} heading="My posts"
+      subheading="Your private drafts and published posts. Open one to edit it."
+      emptyText="You have no posts yet." emptyActionLabel="Write your first post" onEmptyAction={write} />;
+  }
+  return <ReadBlogs list={list} />;
+}
+
+function PostRoute({ user, editing, ratings, remember }) {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [blog, setBlog] = useState(null);
+  const [error, setError] = useState("");
+  const back = Object.values(links).includes(location.state?.back) ? location.state.back : links.read;
+
+  useEffect(() => {
+    let active = true;
+    blogsApi.get(id).then((post) => {
+      if (active) setBlog(post);
+    }).catch((err) => {
+      if (active) setError(err.response?.data?.message || "Could not load this post.");
+    });
+    return () => { active = false; };
+  }, [id]);
+
+  if (error) return <p role="alert">{error} <Link to="/">Go home</Link></p>;
+  if (!blog) return <p role="status">Loading post…</p>;
+  const owner = user && String(blog.authorId) === String(user.id);
+  const detail = "/blogs/" + blog.id;
+  if (editing) {
+    if (!owner) return <Navigate to={detail} replace />;
+    const done = () => navigate(detail, { replace: true, state: { back } });
+    return <CreateBlog user={user} blog={blog} onSaved={done} onCancel={done} />;
+  }
+  return (
+    <PostView blog={blog} userId={user?.id} isOwner={owner} userRating={ratings[id]}
+      onBack={() => navigate(user ? back : "/")}
+      onEdit={() => navigate(detail + "/edit", { state: { back } })}
+      onDelete={async () => { await blogsApi.remove(id); navigate(back, { replace: true }); }}
+      onRate={async (rating) => {
+        const updated = await ratingsApi.rate(id, rating);
+        setBlog({ ...blog, rating: updated.rating, ratingCount: updated.ratingCount });
+        remember((current) => ({ ...current, [id]: rating }));
+      }} />
+  );
+}
+
 export default function Dashboard({ user, onLogout }) {
-  const [view, setView] = useState("home");
-  const [selectedBlog, setSelectedBlog] = useState(null);
-  const [backView, setBackView] = useState("read");
-  const [userRatings, setUserRatings] = useState({});
-
-  const fetchAll = useCallback((params) => blogsApi.list(params), []);
-  const fetchMine = useCallback((params) => blogsApi.mine(params), []);
-  const all = usePagedBlogs(fetchAll);
-  const mine = usePagedBlogs(fetchMine);
-
-  const openBlog = (blog) => {
-    setSelectedBlog(blog);
-    setBackView(view === "mine" ? "mine" : "read");
-    setView("post");
-  };
-
-  // Lists are cheap to refetch, so after any write we just start them over.
-  const refreshLists = () => {
-    all.reload();
-    mine.reload();
-  };
-
-  const handleSaved = (savedBlog) => {
-    refreshLists();
-    setSelectedBlog(savedBlog);
-    setBackView("mine");
-    setView("post");
-  };
-
-  const handleDelete = async (blogId) => {
-    await blogsApi.remove(blogId);
-    refreshLists();
-    setSelectedBlog(null);
-    setView(backView);
-  };
-
-  const handleRate = async (blogId, rating) => {
-    const result = await ratingsApi.rate(blogId, rating);
-    const changes = { rating: result.rating, ratingCount: result.ratingCount };
-    all.patch(blogId, changes);
-    mine.patch(blogId, changes);
-    setSelectedBlog((current) => (current && current.id === blogId ? { ...current, ...changes } : current));
-    setUserRatings((current) => ({ ...current, [blogId]: rating }));
-    return result;
-  };
-
-  const isOwner = selectedBlog && String(selectedBlog.authorId) === String(user.id);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [ratings, remember] = useState({});
+  const active = Object.keys(links).find((key) => links[key] === location.pathname);
+  const login = { from: location.pathname };
+  const protect = (page) => user ? page : <Navigate to="/login" state={login} replace />;
+  const post = <PostRoute key={location.pathname} user={user} ratings={ratings} remember={remember} />;
 
   return (
     <div style={{ minHeight: "100vh", background: "#0b1020", color: "#e2e8f0" }}>
-      <Navbar user={user} active={view === "edit" ? "mine" : view} onNavigate={setView} onLogout={onLogout} />
-
+      <Navbar user={user} active={active} onNavigate={(key) => navigate(links[key] || "/")}
+        onLogin={() => navigate("/login", { state: login })} onLogout={onLogout} />
       <main style={{ maxWidth: 1180, margin: "0 auto", padding: "26px 24px 72px" }}>
-        {view === "profile" && <Profile onPosts={() => setView("mine")} />}
-        {view === "home" && (
-          <HomeView
-            blogs={all.blogs}
-            status={all.status}
-            error={all.error}
-            onOpen={openBlog}
-            onWrite={() => setView("create")}
-            onRead={() => setView("read")}
-          />
-        )}
-        {view === "read" && <ReadBlogs list={all} onOpen={openBlog} />}
-        {view === "mine" && (
-          <ReadBlogs
-            list={mine}
-            onOpen={openBlog}
-            heading="My posts"
-            subheading="Your private drafts and published posts. Open one to edit it."
-            emptyText="You have no posts yet."
-            emptyActionLabel="Write your first post"
-            onEmptyAction={() => setView("create")}
-          />
-        )}
-        {view === "create" && <CreateBlog key="create" user={user} onSaved={handleSaved} />}
-        {view === "edit" && selectedBlog && isOwner ? (
-          <CreateBlog
-            key={`edit-${selectedBlog.id}`}
-            user={user}
-            blog={selectedBlog}
-            onSaved={handleSaved}
-            onCancel={() => setView("post")}
-          />
-        ) : null}
-        {view === "post" && selectedBlog ? (
-          <PostView
-            userId={user.id}
-            key={selectedBlog.id}
-            blog={selectedBlog}
-            isOwner={isOwner}
-            userRating={userRatings[selectedBlog.id]}
-            onRate={(rating) => handleRate(selectedBlog.id, rating)}
-            onEdit={() => setView("edit")}
-            onDelete={() => handleDelete(selectedBlog.id)}
-            onBack={() => setView(backView)}
-          />
-        ) : null}
+        <Routes>
+          {["home", "read", "mine"].map((view) =>
+            <Route key={view} path={links[view]} element={protect(<Feed key={view} view={view} />)} />)}
+          <Route path="/profile" element={protect(<Profile onPosts={() => navigate(links.mine)} />)} />
+          <Route path="/write" element={protect(<CreateBlog user={user} onSaved={(created) =>
+            navigate("/blogs/" + created.id, { replace: true, state: { back: links.mine } })} />)} />
+          <Route path="/blogs/:id" element={post} />
+          <Route path="/blogs/:id/edit" element={protect(<PostRoute key={location.pathname} user={user} editing />)} />
+          <Route path="*" element={<p>Page not found. <Link to="/">Go home</Link></p>} />
+        </Routes>
       </main>
     </div>
   );

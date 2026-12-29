@@ -1,12 +1,17 @@
+import { Link, useLocation } from "react-router-dom";
 import Tag from "./Tag";
 
-export default function BlogCard({ blog, onClick }) {
+export default function BlogCard({ blog }) {
+  const { pathname } = useLocation();
   const rating = Number(blog.rating || 0).toFixed(1);
 
   return (
-    <article
-      onClick={onClick}
+    <Link
+      to={`/blogs/${blog.id}`}
+      state={{ back: pathname }}
       style={{
+        textDecoration: "none",
+        overflowWrap: "anywhere",
         background: "rgba(255,255,255,0.04)",
         border: "1px solid rgba(255,255,255,0.08)",
         borderRadius: 18,
@@ -46,6 +51,6 @@ export default function BlogCard({ blog, onClick }) {
         </div>
         <span style={{ fontSize: 11, color: "#64748b" }}>{blog.ratingCount || 0} ratings</span>
       </div>}
-    </article>
+    </Link>
   );
 }
