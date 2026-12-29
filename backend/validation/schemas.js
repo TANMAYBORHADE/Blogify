@@ -41,6 +41,7 @@ export const loginSchema = z.object({
 
 // Limits mirror what the UI offers (font size slider 12-24, three alignments).
 export const createBlogSchema = z.object({
+  status: z.enum(["draft", "published"]).optional(),
   title: z.string().trim().min(1, "is required").max(200, "must be at most 200 characters"),
   content: z
     .string()

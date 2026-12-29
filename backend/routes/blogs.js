@@ -22,6 +22,7 @@ function mapBlog(row) {
     id: row.id,
     authorId: row.author_id, // lets the UI show Edit/Delete only to the owner
     title: row.title,
+    status: row.status,
     content: row.content,
     author: row.author_name,
     date: new Date(row.created_at).toLocaleDateString("en-US", {
@@ -46,7 +47,7 @@ function mapBlog(row) {
 // are only averaged for the posts we actually return (not for the whole
 // table). Ordering by (created_at, id) keeps pages stable when two posts share
 // the same timestamp.
-async function fetchBlogs({ id, authorId, limit = 50, offset = 0 }) {
+async function fetchBlogs({ id, authorId, viewerId, limit = 50, offset = 0 }) {
   const conditions = [];
   const params = [];
 
@@ -57,6 +58,14 @@ async function fetchBlogs({ id, authorId, limit = 50, offset = 0 }) {
   if (authorId) {
     params.push(authorId);
     conditions.push(`author_id = $${params.length}`);
+  }
+  if (!authorId) {
+    if (id && viewerId) {
+      params.push(viewerId);
+      conditions.push(`(status = 'published' OR author_id = $${params.length})`);
+    } else {
+      conditions.push("status = 'published'");
+    }
   }
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
   const filterParams = [...params];
@@ -99,7 +108,7 @@ async function fetchBlogs({ id, authorId, limit = 50, offset = 0 }) {
 // Returns null when `userId` owns the post, otherwise the error to send.
 //   404 = no such post, 403 = post exists but belongs to someone else.
 async function checkOwnership(blogId, userId) {
-  const result = await pool.query("SELECT author_id FROM blogs WHERE id = $1", [blogId]);
+  const result = await pool.query("SELECT author_id FROM blogs WHERE id = $1 AND (status = 'published' OR author_id = $2)", [blogId, userId]);
   if (result.rowCount === 0) {
     return { status: 404, message: "Blog not found" };
   }
@@ -137,6 +146,7 @@ router.get("/", validate(listBlogsQuerySchema, "query"), async (req, res) => {
 // Must be declared BEFORE "/:id", otherwise Express would treat "mine" as an id.
 router.get("/mine", auth, validate(myBlogsQuerySchema, "query"), async (req, res) => {
   try {
+    res.set("Cache-Control", "private, no-store");
     const { page, limit } = req.query;
     const result = await fetchBlogs({
       authorId: req.user.id,
@@ -151,9 +161,12 @@ router.get("/mine", auth, validate(myBlogsQuerySchema, "query"), async (req, res
 });
 
 // GET /api/blogs/:id   (public)
-router.get("/:id", validate(blogIdParamSchema, "params"), async (req, res) => {
+router.get("/:id", (req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  return req.headers.authorization ? auth(req, res, next) : next();
+}, validate(blogIdParamSchema, "params"), async (req, res) => {
   try {
-    const { blogs } = await fetchBlogs({ id: req.params.id, limit: 1 });
+    const { blogs } = await fetchBlogs({ id: req.params.id, viewerId: req.user?.id, limit: 1 });
     if (blogs.length === 0) {
       return res.status(404).json({ message: "Blog not found" });
     }
@@ -181,9 +194,9 @@ router.post("/", auth, validate(createBlogSchema), async (req, res) => {
         font_size,
         is_bold,
         is_italic,
-        text_align
+        text_align, status
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       RETURNING id
       `,
       [
@@ -196,10 +209,11 @@ router.post("/", auth, validate(createBlogSchema), async (req, res) => {
         isBold,
         isItalic,
         align,
+        req.body.status ?? "published",
       ]
     );
 
-    const { blogs } = await fetchBlogs({ id: result.rows[0].id, limit: 1 });
+    const { blogs } = await fetchBlogs({ id: result.rows[0].id, authorId: req.user.id, limit: 1 });
     return res.status(201).json(blogs[0]);
   } catch (error) {
     console.error("Error in POST /api/blogs:", error);
@@ -230,7 +244,7 @@ router.put(
         UPDATE blogs
         SET title = $1, content = $2, tags = $3, read_time = $4,
             font_size = $5, is_bold = $6, is_italic = $7, text_align = $8,
-            updated_at = NOW()
+            status = COALESCE($11, status), updated_at = NOW()
         WHERE id = $9 AND author_id = $10
         RETURNING id
         `,
@@ -245,6 +259,7 @@ router.put(
           align,
           id,
           req.user.id,
+          req.body.status,
         ]
       );
 
@@ -252,7 +267,7 @@ router.put(
         return res.status(404).json({ message: "Blog not found" });
       }
 
-      const { blogs } = await fetchBlogs({ id, limit: 1 });
+      const { blogs } = await fetchBlogs({ id, authorId: req.user.id, limit: 1 });
       return res.json(blogs[0]);
     } catch (error) {
       console.error("Error in PUT /api/blogs/:id:", error);
