@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Tag from "../components/Tag";
+import Comments from "../components/Comments";
 import StarRating from "../components/StarRating";
 
 const ghostButton = {
@@ -15,7 +16,7 @@ const ghostButton = {
 
 const messageFor = (error, fallback) => error.response?.data?.message || fallback;
 
-export default function PostView({ blog, isOwner, userRating, onRate, onEdit, onDelete, onBack }) {
+export default function PostView({ userId, blog, isOwner, userRating, onRate, onEdit, onDelete, onBack }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -186,6 +187,7 @@ export default function PostView({ blog, isOwner, userRating, onRate, onEdit, on
           </div>
         )}
       </section>}
+      {blog.status === "published" && <Comments blogId={blog.id} userId={userId} isOwner={isOwner} />}
     </div>
   );
 }

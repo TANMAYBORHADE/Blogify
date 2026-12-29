@@ -170,6 +170,7 @@ export default function Dashboard({ user, onLogout }) {
         ) : null}
         {view === "post" && selectedBlog ? (
           <PostView
+            userId={user.id}
             key={selectedBlog.id}
             blog={selectedBlog}
             isOwner={isOwner}
