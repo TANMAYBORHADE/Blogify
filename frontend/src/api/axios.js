@@ -24,7 +24,7 @@ api.interceptors.response.use(
   (error) => {
     const url = error.config?.url || "";
     const hadToken = Boolean(error.config?.headers?.Authorization);
-    if (error.response?.status === 401 && hadToken && !url.startsWith("/auth/")) {
+    if (error.response?.status === 401 && hadToken && !["/auth/register", "/auth/login"].includes(url)) {
       window.dispatchEvent(new Event("blogify:unauthorized"));
     }
     return Promise.reject(error);
@@ -37,6 +37,7 @@ const readPage = (response) => ({
 });
 
 export const authApi = {
+  me: async (signal) => (await api.get("/auth/me", { signal })).data,
   register: async (payload) => {
     const { data } = await api.post("/auth/register", payload);
     return data;

@@ -84,3 +84,20 @@ a {
 .discussion [role="alert"] { color: #fca5a5; }
 .comment-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
 .comment-row button { background: #5147c4; border-radius: 24px; padding: 11px 20px; color: white; margin: 0; }
+
+.profile {
+  max-width: 620px;
+  margin: 3vh auto;
+  padding: clamp(20px, 5vw, 46px);
+  border: 1px solid #303858;
+  border-radius: 24px;
+  background: linear-gradient(145deg,#1b2144,#11182b);
+  overflow-wrap: anywhere;
+}
+.profile h1 { margin: 12px 0; font-size: 2rem; }
+.profile p, .profile dt { color: #b4bed4; }
+.profile p:first-child { color: #b6abff; font-weight: 700; }
+.profile dl { display: flex; gap: 14px; margin: 26px 0; }
+.profile dl div { flex: 1; padding: 16px; background: #0d1429; border-radius: 14px; }
+.profile dd { margin: 8px 0 0; font-size: 28px; font-weight: 800; }
+.profile .secondary-action { margin: 0; }

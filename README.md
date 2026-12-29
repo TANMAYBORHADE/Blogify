@@ -176,6 +176,7 @@ All paths are under `/api`. "Auth" means `Authorization: Bearer <token>` is requ
 |---|---|---|---|
 | POST | `/auth/register` | no | name, email, password (8-72 bytes) |
 | POST | `/auth/login` | no | returns a JWT |
+| GET | `/auth/me` | yes | Current account and private post counts |
 | GET | `/blogs?page=1&limit=50` | no | newest first; `X-Total-Count` header; limit max 100 |
 | GET | `/blogs/mine?page=1&limit=50` | yes | the logged-in user's posts |
 | GET | `/blogs/:id` | no | 404 if missing |

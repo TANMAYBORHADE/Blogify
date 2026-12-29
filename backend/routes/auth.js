@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import env from "../config.js";
 import pool from "../db/index.js";
+import auth from "../middleware/auth.js";
 import validate from "../middleware/validate.js";
 import { registerSchema, loginSchema } from "../validation/schemas.js";
 
@@ -44,6 +45,23 @@ function signUser(user) {
     { expiresIn: "7d" }
   );
 }
+
+router.get("/me", auth, async (req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  try {
+    const { rows } = await pool.query(`
+      SELECT u.id, u.name, u.email, u.created_at AS "createdAt",
+        count(b.id) FILTER (WHERE b.status = 'published')::int AS published,
+        count(b.id) FILTER (WHERE b.status = 'draft')::int AS drafts
+      FROM users u LEFT JOIN blogs b ON b.author_id = u.id
+      WHERE u.id = $1 GROUP BY u.id
+    `, [req.user.id]);
+    if (!rows.length) return res.status(401).json({ message: "Account unavailable" });
+    res.json(rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.post("/register", registrationLimit, validate(registerSchema), async (req, res) => {
   // req.body is already validated and cleaned (trimmed, lowercased email).
