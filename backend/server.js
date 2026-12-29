@@ -5,6 +5,7 @@ import { rateLimit } from "express-rate-limit";
 import env from "./config.js";
 import { migrate } from "./db/migrate.js";
 import authRoutes from "./routes/auth.js";
+import comments from "./routes/comments.js";
 import blogRoutes from "./routes/blogs.js";
 import ratingRoutes from "./routes/ratings.js";
 
@@ -60,6 +61,7 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/blogs/:id/comments", comments);
 app.use("/api/blogs", blogRoutes);
 app.use("/api/ratings", ratingRoutes);
 
