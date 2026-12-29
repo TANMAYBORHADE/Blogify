@@ -46,7 +46,7 @@ The server checks configuration before listening. It rejects missing settings, i
 
 Set `CORS_ORIGIN` to the exact frontend origin, including scheme and any non-default port, without a trailing slash. Local Compose explicitly uses `http://localhost:5173`. Production requires this setting. For Swarm, export it before deploying. Use your actual HTTPS origin on a public deployment. Requests with another Origin receive 403. Clients without an Origin still need normal authentication on protected routes.
 
-Nginx limits `/api/` to 5 requests per second per client IP with a burst allowance of 20. Excess requests receive 429 and a one-second retry hint. Express separately enforces 100 API requests per minute and 5 combined login and registration attempts per 15 minutes. Counters are local to each container. Clients behind the same gateway may share a quota.
+Nginx limits `/api/` to 5 requests per second per client IP with a burst allowance of 20. Excess requests receive 429 and a one-second retry hint. Express separately enforces 100 API requests per minute and 5 failed logins per normalized email and client IP, 50 failed logins across accounts per IP, and 20 independent registration attempts per IP per 15 minutes. Successful logins release their slots. All signups count to discourage bulk account creation. Counters are local to each container. Clients behind the same gateway may share a quota.
 
 ## Commands To Run The Complete Project
 

@@ -1,3 +1,4 @@
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -8,6 +9,34 @@ import { registerSchema, loginSchema } from "../validation/schemas.js";
 
 const router = express.Router();
 
+const authWindow = {
+  windowMs: 15 * 60_000,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+};
+
+const registrationLimit = rateLimit({
+  ...authWindow,
+  limit: 20,
+  message: { message: "Too many registration attempts. Please try again later." },
+});
+
+// Reserve a slot while checking credentials. Keep only invalid credentials (401).
+const failedLogin = {
+  ...authWindow,
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (_req, res) => res.statusCode !== 401,
+  message: { message: "Too many failed logins. Please try again later." },
+};
+
+const networkLimit = rateLimit({ ...failedLogin, limit: 50 });
+const accountLimit = rateLimit({
+  ...failedLogin,
+  limit: 5,
+  // The validator trims and lowercases the email before this middleware runs.
+  keyGenerator: (req) => JSON.stringify([ipKeyGenerator(req.ip), req.body.email]),
+});
+
 function signUser(user) {
   return jwt.sign(
     { id: user.id, email: user.email, name: user.name },
@@ -16,7 +45,7 @@ function signUser(user) {
   );
 }
 
-router.post("/register", validate(registerSchema), async (req, res) => {
+router.post("/register", registrationLimit, validate(registerSchema), async (req, res) => {
   // req.body is already validated and cleaned (trimmed, lowercased email).
   const { name, email, password } = req.body;
 
@@ -46,7 +75,7 @@ router.post("/register", validate(registerSchema), async (req, res) => {
   }
 });
 
-router.post("/login", validate(loginSchema), async (req, res) => {
+router.post("/login", validate(loginSchema), networkLimit, accountLimit, async (req, res) => {
   const { email, password } = req.body;
 
   try {
