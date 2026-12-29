@@ -88,3 +88,7 @@ export const rateSchema = z.object({
   blogId: id,
   rating: z.number().int("must be a whole number").min(1, "must be between 1 and 5").max(5, "must be between 1 and 5"),
 });
+
+export const commentSchema = z.object({ content: z.string().trim().min(1).max(2000) });
+export const commentParams = z.object({ id, commentId: id });
+export const commentPage = z.object({ before: id.optional() });
