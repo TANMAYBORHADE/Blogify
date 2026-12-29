@@ -168,6 +168,10 @@ Stop and remove DB volume (destructive, deletes data):
 docker compose down -v
 ```
 
+## Browser routes
+
+Readers can share `/blogs/:id` for a published post. A draft link works only for the author. Sign in at `/login` to visit `/dashboard`, `/blogs`, `/my-posts`, `/write`, `/blogs/:id/edit` or `/profile`. Refreshing a link reloads its data from the API. Nginx serves the React app for these URLs.
+
 ## API Endpoints
 
 All paths are under `/api`. "Auth" means `Authorization: Bearer <token>` is required.
@@ -179,10 +183,14 @@ All paths are under `/api`. "Auth" means `Authorization: Bearer <token>` is requ
 | GET | `/auth/me` | yes | Current account and private post counts |
 | GET | `/blogs?page=1&limit=50` | no | newest first; `X-Total-Count` header; limit max 100 |
 | GET | `/blogs/mine?page=1&limit=50` | yes | the logged-in user's posts |
-| GET | `/blogs/:id` | no | 404 if missing |
-| POST | `/blogs` | yes | create a post |
+| GET | `/blogs/:id` | optional | Drafts return 404 unless the author is signed in |
+| POST | `/blogs` | yes | Set status to `draft` or `published` (default). PUT preserves status when omitted |
 | PUT | `/blogs/:id` | yes | author only: 403 for others, 404 if missing |
 | DELETE | `/blogs/:id` | yes | author only; returns 204; ratings are deleted too |
+| GET | `/blogs/:id/comments` | no | Published posts only. Pass the returned `next` as `?before=` for older comments |
+| POST | `/blogs/:id/comments` | yes | Text in `content`, 1–2000 characters |
+| PUT | `/blogs/:id/comments/:commentId` | yes | Only the commenter can edit |
+| DELETE | `/blogs/:id/comments/:commentId` | yes | Commenter or post author |
 | POST | `/ratings` | yes | `{ blogId, rating: 1-5 }`, one rating per user per post |
 
 Plus `GET /health` (outside `/api`) and `GET /` for a quick "is it running" check.

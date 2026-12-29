@@ -61,14 +61,14 @@ export default function Comments({ blogId, userId, isOwner }) {
   return (
     <section className="discussion" aria-labelledby="comments-title">
       <h2 id="comments-title">Comments</h2>
-      <form onSubmit={(e) => { e.preventDefault(); change("create"); }}>
+      {userId ? <form onSubmit={(e) => { e.preventDefault(); change("create"); }}>
         <textarea aria-label="Add a comment" placeholder="Join the conversation…" rows={3}
           maxLength={2000} disabled={busy || !!edit} value={text} onChange={(e) => setText(e.target.value)} />
         <div className="comment-row">
           <small>{text.length} / 2000</small>
           <button disabled={busy || !!edit || !text.trim()}>Post comment</button>
         </div>
-      </form>
+      </form> : <p>Sign in to rate this post or join the conversation.</p>}
       {error && <p role="alert">{error} <button disabled={busy} onClick={() => load()}>Refresh</button></p>}
       {!items.length && !error && !next && <p>{busy ? "Loading comments…" : "No comments yet."}</p>}
       {items.map((c) => {

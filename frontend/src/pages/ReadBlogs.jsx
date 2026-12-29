@@ -26,7 +26,6 @@ const buttonStyle = {
 
 export default function ReadBlogs({
   list,
-  onOpen,
   heading = "Read blogs",
   subheading = "Search by title, author, or tag and open the full post.",
   emptyText = "No blogs found.",
@@ -76,7 +75,7 @@ export default function ReadBlogs({
         <>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {filteredBlogs.length ? (
-              filteredBlogs.map((blog) => <BlogCard key={blog.id} blog={blog} onClick={() => onOpen(blog)} />)
+              filteredBlogs.map((blog) => <BlogCard key={blog.id} blog={blog} />)
             ) : (
               <div style={{ textAlign: "center", color: "#64748b", padding: "56px 0" }}>
                 <p style={{ marginBottom: onEmptyAction ? 14 : 0 }}>

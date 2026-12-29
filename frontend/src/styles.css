@@ -19,6 +19,7 @@ textarea {
   font: inherit;
 }
 
+a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
