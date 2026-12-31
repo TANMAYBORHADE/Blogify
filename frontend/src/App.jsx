@@ -32,8 +32,15 @@ function AppRoutes() {
       clearSession();
       navigate("/login", { replace: true, state: { from: location.pathname } });
     }
+    function syncSession(event) {
+      if (event.key === TOKEN || event.key === null) window.location.reload();
+    }
+    window.addEventListener("storage", syncSession);
     window.addEventListener("blogify:unauthorized", expired);
-    return () => window.removeEventListener("blogify:unauthorized", expired);
+    return () => {
+      window.removeEventListener("storage", syncSession);
+      window.removeEventListener("blogify:unauthorized", expired);
+    };
   }, [navigate, location.pathname]);
 
   function signIn({ user, token }) {
@@ -50,8 +57,10 @@ function AppRoutes() {
       <Route path="/login" element={user ? <Navigate to={destination} replace /> :
         <Login onSuccess={signIn} onBack={() => navigate("/")} />} />
       <Route path="/*" element={<Dashboard user={user} onLogout={() => {
-        clearSession();
-        navigate("/", { replace: true });
+        // Replace the protected document so its route guard cannot race logout.
+        localStorage.removeItem(USER);
+        localStorage.removeItem(TOKEN);
+        window.location.replace("/");
       }} />} />
     </Routes>
   );

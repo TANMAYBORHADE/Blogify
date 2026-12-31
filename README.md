@@ -6,12 +6,14 @@ This project runs as a multi-container application with:
 - `backend` (Node.js + Express API)
 - `frontend` (React build served by Nginx)
 
+See [Security model](docs/SECURITY.md) for access rules, JWT storage risks, browser tests and deployment assumptions.
+
 ## Docker Features Implemented
 
 1. Persistent database storage using Docker volume `postgres_data`
 2. Inter-container communication on a dedicated bridge network `blogify-net`
 3. Basic security through env-file based secret configuration (`backend/.env.docker`)
-4. Image optimization via slim alpine bases, multi-stage frontend build, and `.dockerignore`
+4. Image optimization via slim alpine bases, multi-stage frontend and backend builds, and `.dockerignore`
 5. Multi-container orchestration through `docker-compose.yml`
 6. Logging and monitoring via Docker logs, healthchecks, and stats
 
@@ -130,6 +132,8 @@ Node, Alpine, Nginx and PostgreSQL are pinned by multi-platform manifest digest.
 Patch 6.1 measured local Linux/amd64 builds with `docker image inspect --format '{{.Size}}' IMAGE`. The backend measured 300,281,411 bytes and the frontend 102,705,897 bytes. These are Docker Engine image sizes, not compressed download sizes. CI writes the current measurements to its job summary.
 
 Patch 6.2 measured the multi-stage backend at 249,125,109 bytes on the same engine, a 17.0% reduction. The runtime copies Node and locked production modules into Alpine. It excludes npm, test files and local configuration. When updating Node, check the matching Alpine release and shared libraries.
+
+After the dependency updates and security changes in Batch 6, the same local measurement returned 244,419,012 bytes for the backend and 102,723,480 bytes for the frontend. That is an 18.6% backend reduction from the pinned baseline. The frontend size was essentially unchanged.
 
 ## Image Scanning And Verification Commands
 
