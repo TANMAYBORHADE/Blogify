@@ -7,6 +7,7 @@ node_modules/
 # ...but keep the example files so a fresh clone knows what to configure
 !.env.example
 !.env.docker.example
+!.env.production.example
 
 # logs
 npm-debug.log*

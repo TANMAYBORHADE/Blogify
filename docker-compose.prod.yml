@@ -1,0 +1,82 @@
+name: blogify-prod
+
+x-service: &service
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  db:
+    <<: *service
+    image: postgres:15-alpine@sha256:9b8a3e9df409af98166c2faa940273f65a7a09fe4d5639c12027106aaaf3f8c1
+    environment:
+      POSTGRES_USER: blogify
+      POSTGRES_DB: blogify
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?supply a unique database password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "blogify", "-d", "blogify", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  backend:
+    <<: *service
+    image: ${DOCKERHUB_USER:?set Docker Hub namespace}/blogify-backend:${IMAGE_TAG:?set the published commit SHA}
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    environment:
+      NODE_ENV: production
+      PORT: "5000"
+      TRUST_NGINX: "true"
+      DB_HOST: db
+      DB_NAME: blogify
+      DB_USER: blogify
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?supply a unique database password}
+      JWT_SECRET: ${JWT_SECRET:?supply a random signing key}
+      CORS_ORIGIN: ${CORS_ORIGIN:?set your public frontend origin}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [api, database]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5000/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  frontend:
+    <<: *service
+    image: ${DOCKERHUB_USER:?set Docker Hub namespace}/blogify-frontend:${IMAGE_TAG:?set the published commit SHA}
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [api]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+networks:
+  api:
+  database:
+    internal: true
+
+volumes:
+  postgres_data:
