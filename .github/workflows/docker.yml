@@ -97,6 +97,15 @@ jobs:
       - name: Build and start the stack
         run: docker compose up --build --detach --wait --wait-timeout 180
 
+      - name: Validate standalone production Compose
+        env:
+          DOCKERHUB_USER: blogifyci
+          IMAGE_TAG: ${{ github.sha }}
+          POSTGRES_PASSWORD: temporary-config-check
+          JWT_SECRET: temporary-config-check
+          CORS_ORIGIN: https://blog.example.org
+        run: docker compose -f docker-compose.prod.yml config --quiet
+
       - name: Check backend runtime privileges and contents
         run: |
           docker compose exec -T backend sh -ec '

@@ -144,6 +144,24 @@ trivy image postgres:15-alpine
 
 To review a pin, run `docker buildx imagetools inspect` on its tag and compare the index digest with the Dockerfile or Compose file. Digest pinning fixes content but does not verify publisher identity.
 
+## Single-host production Compose
+
+Use `docker-compose.prod.yml` by itself. It pulls published images and has a separate database volume under the `blogify-prod` project. This does not transfer data from the development project. Back up the target database before upgrading. Use both images from the same successful main run, at or after the change to non-root Nginx.
+
+1. Copy `.env.production.example` to `.env.production` on the host. Restrict access to the service operator. Generate independent random values for the database password and JWT key. Keep the database password consistent with the initialized volume.
+2. Set `DOCKERHUB_USER`, the full published Git commit SHA as `IMAGE_TAG`, and `CORS_ORIGIN` to your exact HTTPS origin. Tags can be overwritten, so restrict registry write access. Log in to the registry if images are private.
+3. Configure a host TLS proxy forwarding to `127.0.0.1:8080`. PostgreSQL and Express have no published host ports. This file provides no TLS certificate. Nginx currently sees the host proxy as its client, so configure trusted client-IP forwarding for the actual deployment before public traffic.
+4. From the repository root run the following commands.
+
+```sh
+docker compose --env-file .env.production -f docker-compose.prod.yml config --quiet
+docker compose --env-file .env.production -f docker-compose.prod.yml pull
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d --wait
+docker compose --env-file .env.production -f docker-compose.prod.yml ps
+```
+
+The backend runs pending migrations before serving requests. Application containers have read-only root filesystems with temporary storage at `/tmp`. Treat Docker administrator access as access to secrets. Avoid printing expanded Compose configuration. Use a managed secret store for the AWS deployment.
+
 ## Docker Hub publishing
 
 Pull requests to main run CI checks without Docker Hub credentials. After a push to main passes CI, GitHub Actions publishes both images.
