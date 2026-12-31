@@ -29,10 +29,14 @@ try {
   await page.locator("textarea").first().fill(body);
   await click("Publish blog");
   await page.getByLabel("Add a comment").fill(comment);
+  // A textarea can match getByText before its POST completes. Wait for the
+  // server-backed article before refreshing and verify persistence again.
+  const savedComment = page.locator(".discussion article").getByText(comment, { exact: true });
   await click("Post comment");
-  await visible(comment);
+  await savedComment.waitFor();
   await page.reload();
-  for (const value of [name, title, body, comment]) await visible(value);
+  await savedComment.waitFor();
+  for (const value of [name, title, body]) await visible(value);
   assert.equal(await page.locator("h1 strong, p mark, article p b, nav em").count(), 0);
   await click("Profile");
   await page.locator(".profile h1").waitFor();
