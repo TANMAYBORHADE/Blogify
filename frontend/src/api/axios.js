@@ -10,7 +10,10 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const token = window.localStorage.getItem("blogify_token");
-  if (token) {
+  const target = new URL(api.getUri(config), window.location.href);
+  const apiOrigin = new URL(apiBaseUrl, window.location.href).origin;
+  if (target.origin !== apiOrigin) throw new Error("Unexpected API origin");
+  if (token && !["/auth/register", "/auth/login"].includes(config.url)) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
