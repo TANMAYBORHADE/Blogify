@@ -97,6 +97,11 @@ jobs:
       - name: Build and start the stack
         run: docker compose up --build --detach --wait --wait-timeout 180
 
+      - name: Record local image sizes
+        run: |
+          docker image inspect blogify-backend:latest blogify-frontend:latest \
+            --format '{{index .RepoTags 0}} {{.Size}} bytes' >> "$GITHUB_STEP_SUMMARY"
+
       - name: Smoke test through nginx (same path a browser uses)
         run: |
           set -euo pipefail

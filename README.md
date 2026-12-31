@@ -115,6 +115,12 @@ docker volume ls
 docker volume inspect blogify_postgres_data
 ```
 
+## Reproducible image builds
+
+Node, Nginx and PostgreSQL are pinned by multi-platform manifest digest. Refresh each digest deliberately after reviewing the release and running the stack checks. Keep PostgreSQL on major version 15 until a database upgrade is planned.
+
+Patch 6.1 measured local Linux/amd64 builds with `docker image inspect --format '{{.Size}}' IMAGE`. The backend measured 300,281,411 bytes and the frontend 102,705,897 bytes. These are Docker Engine image sizes, not compressed download sizes. CI writes the current measurements to its job summary.
+
 ## Image Scanning And Verification Commands
 
 Scan local images with Docker Scout:
@@ -134,13 +140,7 @@ trivy image blogify-frontend:latest
 trivy image postgres:15-alpine
 ```
 
-Verify signed public base images with Cosign (if installed):
-
-```powershell
-cosign verify docker.io/library/postgres:15-alpine
-cosign verify docker.io/library/node:24-alpine
-cosign verify docker.io/library/nginx:alpine
-```
+To review a pin, run `docker buildx imagetools inspect` on its tag and compare the index digest with the Dockerfile or Compose file. Digest pinning fixes content but does not verify publisher identity.
 
 ## Docker Hub publishing
 
