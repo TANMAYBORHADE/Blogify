@@ -42,6 +42,14 @@ Start Node from `backend/` to load its local `.env`. Supply a PostgreSQL `DATABA
 
 The server checks configuration before listening. It rejects missing settings, invalid ports, and JWT secrets shorter than 32 characters or matching common placeholders. These checks cannot establish randomness or database connectivity. CI generates its own temporary signing key.
 
+### Database TLS
+
+The bundled PostgreSQL service uses a private Docker network without TLS. For a TLS-enabled database set `DB_SSL=true` on the backend and use a hostname on the server certificate. Supply either the individual host settings or a PostgreSQL URL without SSL query parameters. The app rejects those parameters because [node-postgres connection-string settings](https://node-postgres.com/features/ssl) can override the TLS object.
+
+For a private CA, mount its PEM bundle read-only and set `DB_SSL_CA_FILE` to the path inside the backend container. Otherwise Node uses its default trust store. Verification covers both the chain and the hostname. This applies to startup migrations and normal queries. Pointing the production Compose service at a managed database also requires replacing its internal DB host and dependency settings.
+
+The backend temporarily overrides `node-pg-migrate`'s `glob` dependency to 15.0.20 to address advisories affecting its 14.x constraint. Remove the override when the migration library accepts a patched version. Recheck fresh, repeat and rollback migrations before updating.
+
 ### Database migrations
 
 On startup the API applies pending SQL files from `backend/migrations/` before listening. PostgreSQL records completed versions in `public.pgmigrations`. A database lock serializes startup across replicas. Startup now requires a reachable database and permission to apply schema changes.

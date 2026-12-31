@@ -23,6 +23,12 @@ test("accepts both database modes with default ports", () => {
   }
 });
 
+test("accepts TLS in host and URL mode", () => {
+  for (const db of [{ DATABASE_URL: url }, host]) {
+    assert.equal(check({ ...db, JWT_SECRET: key, DB_SSL: "true" }).status, 0);
+  }
+});
+
 const production = { ...host, JWT_SECRET: key, NODE_ENV: "production" };
 
 test("accepts an explicit production origin", () => {
@@ -30,6 +36,9 @@ test("accepts an explicit production origin", () => {
 });
 
 for (const [index, [name, input]] of [
+  ["DB_SSL", { ...host, JWT_SECRET: key, DB_SSL: "maybe" }],
+  ["DB_SSL_CA_FILE", { ...host, JWT_SECRET: key, DB_SSL_CA_FILE: "ca.pem" }],
+  ["DATABASE_URL", { JWT_SECRET: key, DATABASE_URL: url + "?sslmode=disable", DB_SSL: "true" }],
   ["CORS_ORIGIN", production],
   ["CORS_ORIGIN", { ...production, CORS_ORIGIN: "https://*.example.com" }],
   ["CORS_ORIGIN", { ...production, CORS_ORIGIN: "https://example.com/blog" }],
