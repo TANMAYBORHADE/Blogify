@@ -1,6 +1,6 @@
 # ── STAGE 1: Build the React app ──────────────────────
 # This stage compiles React into static HTML/CSS/JS files
-FROM node:26-alpine AS builder
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 
 WORKDIR /app
 
@@ -19,8 +19,7 @@ RUN npm run build
 
 # ── STAGE 2: Serve with Nginx ─────────────────────────
 # We throw away Node entirely and use a tiny web server
-# Final image = only Nginx + the built files (~25MB total)
-FROM nginx:alpine
+FROM nginx:alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 
 # Copy the built React files from Stage 1
 COPY --from=builder /app/dist /usr/share/nginx/html
