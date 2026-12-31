@@ -97,6 +97,16 @@ jobs:
       - name: Build and start the stack
         run: docker compose up --build --detach --wait --wait-timeout 180
 
+      - name: Check backend runtime privileges and contents
+        run: |
+          docker compose exec -T backend sh -ec '
+            test "$(id -u)" != 0
+            test ! -w /app/server.js
+            test ! -e /app/test
+            test ! -e /app/.env
+            if command -v npm; then exit 1; fi
+          '
+
       - name: Record local image sizes
         run: |
           docker image inspect blogify-backend:latest blogify-frontend:latest \

@@ -117,9 +117,11 @@ docker volume inspect blogify_postgres_data
 
 ## Reproducible image builds
 
-Node, Nginx and PostgreSQL are pinned by multi-platform manifest digest. Refresh each digest deliberately after reviewing the release and running the stack checks. Keep PostgreSQL on major version 15 until a database upgrade is planned.
+Node, Alpine, Nginx and PostgreSQL are pinned by multi-platform manifest digest. Refresh each digest deliberately after reviewing the release and running the stack checks. Keep PostgreSQL on major version 15 until a database upgrade is planned.
 
 Patch 6.1 measured local Linux/amd64 builds with `docker image inspect --format '{{.Size}}' IMAGE`. The backend measured 300,281,411 bytes and the frontend 102,705,897 bytes. These are Docker Engine image sizes, not compressed download sizes. CI writes the current measurements to its job summary.
+
+Patch 6.2 measured the multi-stage backend at 249,125,109 bytes on the same engine, a 17.0% reduction. The runtime copies Node and locked production modules into Alpine. It excludes npm, test files and local configuration. When updating Node, check the matching Alpine release and shared libraries.
 
 ## Image Scanning And Verification Commands
 
