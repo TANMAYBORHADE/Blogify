@@ -107,6 +107,14 @@ jobs:
             if command -v npm; then exit 1; fi
           '
 
+      - name: Verify unprivileged Nginx
+        run: |
+          docker compose exec -T frontend sh -ec '
+            test "$(id -u)" != 0
+            test ! -w /etc/nginx/nginx.conf
+            nginx -t
+          '
+
       - name: Record local image sizes
         run: |
           docker image inspect blogify-backend:latest blogify-frontend:latest \

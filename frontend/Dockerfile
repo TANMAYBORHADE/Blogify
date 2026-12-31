@@ -27,6 +27,9 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 # Copy our custom nginx config
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-EXPOSE 80
+COPY nginx-main.conf /etc/nginx/nginx.conf
+USER nginx
+EXPOSE 8080
+ENTRYPOINT []
 
 CMD ["nginx", "-g", "daemon off;"]

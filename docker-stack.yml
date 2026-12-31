@@ -94,11 +94,11 @@ services:
   frontend:
     image: ${DOCKERHUB_USER:-tborhade005}/blogify-frontend:${IMAGE_TAG:-latest}
     ports:
-      - "5173:80"
+      - "5173:8080"
     networks:
       - blogify-overlay
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
       interval: 15s
       timeout: 5s
       retries: 3
