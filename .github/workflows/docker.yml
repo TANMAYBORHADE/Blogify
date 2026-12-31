@@ -56,9 +56,9 @@ jobs:
         working-directory: backend
         run: node --test test/config.test.js
 
-      - name: Backend - audit production dependencies
+      - name: Backend - audit all dependencies
         working-directory: backend
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --audit-level=high
 
       - name: Frontend - install
         working-directory: frontend
@@ -68,9 +68,9 @@ jobs:
         working-directory: frontend
         run: npm run build
 
-      - name: Frontend - audit production dependencies
+      - name: Frontend - audit all dependencies
         working-directory: frontend
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --audit-level=high
 
   # ── 2. Build the real containers, run them, scan them ────────────────
   docker:
